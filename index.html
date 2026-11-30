@@ -280,14 +280,12 @@ table.bp-tb{border-collapse:separate;border-spacing:0;font-size:12px;min-width:1
     <div style="font-size:13px;color:#9aa3ad">GM.MG.00083 — Vale — Nova Lima</div>
   </div>
   <div style="background:#145048;padding:24px;border-radius:14px;width:100%;max-width:280px">
-    <label style="font-size:12px;display:block;margin-bottom:6px;text-align:left">E-mail</label>
-    <input type="email" id="lockEmail" autocomplete="username" style="width:100%;padding:10px;border-radius:8px;border:1px solid #1d6058;background:#0a2e2b;color:#fff;font-size:15px;margin-bottom:12px" onkeydown="if(event.key==='Enter')document.getElementById('lockPass').focus()">
-    <label style="font-size:12px;display:block;margin-bottom:6px;text-align:left">Senha</label>
-    <input type="password" id="lockPass" autocomplete="current-password" style="width:100%;padding:10px;border-radius:8px;border:1px solid #1d6058;background:#0a2e2b;color:#fff;font-size:15px" onkeydown="if(event.key==='Enter')tentarDesbloquear()">
-    <div id="lockErro" style="color:#e07a5f;font-size:12px;margin-top:8px;display:none;text-align:left"></div>
-    <button id="lockBtn" onclick="tentarDesbloquear()" style="width:100%;margin-top:14px;padding:11px;border-radius:8px;background:#97d700;color:#0d2e2b;font-weight:700;border:none;font-size:14px;cursor:pointer">Entrar</button>
+    <label style="font-size:12px;display:block;margin-bottom:6px;text-align:left">Senha de acesso</label>
+    <input type="password" id="lockPass" style="width:100%;padding:10px;border-radius:8px;border:1px solid #1d6058;background:#0a2e2b;color:#fff;font-size:15px" onkeydown="if(event.key==='Enter')tentarDesbloquear()">
+    <div id="lockErro" style="color:#e07a5f;font-size:12px;margin-top:8px;display:none;text-align:left">Senha incorreta.</div>
+    <button onclick="tentarDesbloquear()" style="width:100%;margin-top:14px;padding:11px;border-radius:8px;background:#97d700;color:#0d2e2b;font-weight:700;border:none;font-size:14px;cursor:pointer">Entrar</button>
   </div>
-  <p style="font-size:11px;color:#6b7480;max-width:280px">Acesso protegido: cada pessoa entra com o próprio e-mail e senha.</p>
+  <p style="font-size:11px;color:#6b7480;max-width:280px">Trava simples de acesso ao arquivo — não sincroniza dados entre computadores.</p>
 </div>
 <div class="app"><nav class="nav" id="nav"></nav><div class="mainwrap"><div id="idBanner"></div><main class="main" id="main"></main></div></div>
 <div class="ov" id="ov"><div class="modal" id="modal"></div></div>
@@ -297,35 +295,12 @@ table.bp-tb{border-collapse:separate;border-spacing:0;font-size:12px;min-width:1
 "use strict";
 if(typeof pdfjsLib!=="undefined")pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 const SENHA_ATIVA=true; /* true = pede senha normalmente | false = testes, sem senha */
-/* Senhas do sistema (mestra e de permissões) NÃO ficam mais no código: ficam em hash em DB.cfg, na nuvem protegida por login.
-   Definir/trocar: link "🔑 Senhas do sistema" no rodapé do menu. */
-function sha256Sync(str){const u=unescape(encodeURIComponent(str));const K=[],H=[];let p=0;const isP=n=>{for(let f=2;f*f<=n;f++)if(n%f===0)return false;return true;};const fr=x=>((x-Math.floor(x))*4294967296)|0;for(let c=2;p<64;c++){if(isP(c)){if(p<8)H[p]=fr(Math.pow(c,1/2));K[p]=fr(Math.pow(c,1/3));p++;}}
-const bytes=[];for(let i=0;i<u.length;i++)bytes.push(u.charCodeAt(i));const bl=bytes.length*8;bytes.push(0x80);while(bytes.length%64!==56)bytes.push(0);const hi=Math.floor(bl/4294967296);for(let i=3;i>=0;i--)bytes.push((hi>>>(i*8))&255);for(let i=3;i>=0;i--)bytes.push((bl>>>(i*8))&255);
-const r=(x,n)=>(x>>>n)|(x<<(32-n));const W=new Array(64);for(let o=0;o<bytes.length;o+=64){for(let i=0;i<16;i++)W[i]=(bytes[o+i*4]<<24)|(bytes[o+i*4+1]<<16)|(bytes[o+i*4+2]<<8)|bytes[o+i*4+3];for(let i=16;i<64;i++){const s0=r(W[i-15],7)^r(W[i-15],18)^(W[i-15]>>>3),s1=r(W[i-2],17)^r(W[i-2],19)^(W[i-2]>>>10);W[i]=(W[i-16]+s0+W[i-7]+s1)|0;}
-let [a,b,c,d,e,f,g,h]=H;for(let i=0;i<64;i++){const S1=r(e,6)^r(e,11)^r(e,25),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[i]+W[i])|0,S0=r(a,2)^r(a,13)^r(a,22),mj=(a&b)^(a&c)^(b&c),t2=(S0+mj)|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;}
-H[0]=(H[0]+a)|0;H[1]=(H[1]+b)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+d)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;}
-return H.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("");}
-function _confereSenhaSistema(campo,v){const h=DB.cfg&&DB.cfg[campo];if(!h||v===null||v===undefined)return false;return sha256Sync(String(v).trim())===h;}
-function ehSenhaMestra(v){return _confereSenhaSistema("senhaMestraHash",v);}
-function ehSenhaPermissoes(v){return _confereSenhaSistema("senhaPermissoesHash",v);}
-function definirSenhaSistema(campo,rotulo){
-  if(!_ultimaCargaTs){toast("Espere os dados carregarem da nuvem antes de definir senhas.");return false;}
-  const a=prompt("Nova "+rotulo+" (mínimo 6 caracteres):");if(a===null)return false;
-  if(a.trim().length<6){toast("Senha muito curta — use pelo menos 6 caracteres.");return false;}
-  const b=prompt("Repita a nova "+rotulo+":");if(b===null)return false;
-  if(a.trim()!==b.trim()){toast("As senhas não conferem.");return false;}
-  DB.cfg[campo]=sha256Sync(a.trim());save("cfg");toast("✅ "+rotulo.charAt(0).toUpperCase()+rotulo.slice(1)+" definida.");return true;
-}
-function abrirSenhasSistema(){
-  if(!(DB.cfg&&DB.cfg.senhaPermissoesHash)){toast("Primeiro defina a senha de permissões.");if(!definirSenhaSistema("senhaPermissoesHash","senha de permissões"))return;}
-  else{const v=prompt("Senha de permissões:");if(v===null)return;if(!ehSenhaPermissoes(v)){toast("Senha incorreta.");return;}}
-  const qual=prompt("O que deseja trocar?\n1 = senha mestra"+(DB.cfg.senhaMestraHash?"":" (ainda não definida)")+"\n2 = senha de permissões");
-  if(qual===null)return;
-  if(qual.trim()==="1")definirSenhaSistema("senhaMestraHash","senha mestra");
-  else if(qual.trim()==="2")definirSenhaSistema("senhaPermissoesHash","senha de permissões");
-}
-function senhaOk(digitada,esperada){const d=(digitada||"").trim();return ehSenhaMestra(d)||d===esperada;}
+const SENHA_HASH="2b0895dc12c8ac01aa9b7b026e5f2d4c5a9a8d9cfc8122d67a265d06ad4ebb84";
+const SENHA_MESTRA="120512"; /* funciona no lugar de QUALQUER senha do sistema (entrada, salvar, almoxarifado, engenheiros, categorias, etc.) */
+const SENHA_PERMISSOES="160451"; /* exclusiva pra abrir "Gerenciar permissões" — só o Vitor sabe essa, separada da senha mestra geral */
+function senhaOk(digitada,esperada){const d=(digitada||"").trim();return d===SENHA_MESTRA||d===esperada;}
 const SENHA_SALVAR_ATIVA=true; /* true = pede senha antes de salvar | false = testes, sem essa senha */
+const SENHA_SALVAR="1205"; /* pedida antes de qualquer salvar/editar/excluir, só quando SENHA_SALVAR_ATIVA=true */
 const SENHA_SALVAR_MIN=30; /* minutos que a liberação vale depois de digitar certo */
 let _senhaSalvarValidaAte=0;
 function senhaSalvarValida(){return Date.now()<_senhaSalvarValidaAte;}
@@ -344,7 +319,7 @@ function senhaSalvarValida(){return Date.now()<_senhaSalvarValidaAte;}
       abrirLoginUsuario();
       return;
     }
-    const fLogado=pessoaPorId(_usuarioLogadoId);
+    const fLogado=DB.func.find(x=>x.id===_usuarioLogadoId);
     if(onclickAttr.startsWith("salvarPedido(")){executar();return;}
     if(fLogado&&fLogado.perfilSoLeitura&&!usuarioLogadoPodeAutorizarPin()){toast("Seu perfil é somente leitura — não é possível salvar ou modificar.");return;}
     const secaoChave=secaoDaTela(CUR);
@@ -352,90 +327,30 @@ function senhaSalvarValida(){return Date.now()<_senhaSalvarValidaAte;}
       const secaoInfo=SECOES_PERMISSAO.find(s=>s.chave===secaoChave);
       const pass=prompt((_usuarioLogadoNome||"Você")+" não tem permissão de salvar em \""+(secaoInfo?secaoInfo.nome:secaoChave)+"\". Senha mestra pra liberar mesmo assim:");
       if(pass===null)return;
-      if(!ehSenhaMestra(pass)){toast("Senha incorreta — ação cancelada.");return;}
+      if(pass!==SENHA_MESTRA){toast("Senha incorreta — ação cancelada.");return;}
     }
     executar();
   },true);
 })();
 async function sha256(str){const enc=new TextEncoder().encode(str);const buf=await crypto.subtle.digest('SHA-256',enc);return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');}
-let AUTH=(function(){try{const a=JSON.parse(localStorage.getItem("obra_auth")||"null");return a&&a.access_token?a:null;}catch(e){return null;}})(); /* sessão do Supabase Auth, lida já no início */
-function authSalvar(a){AUTH=a;try{if(a)localStorage.setItem("obra_auth",JSON.stringify(a));else localStorage.removeItem("obra_auth");}catch(e){}}
-function authDeResposta(j){return{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,email:(j.user&&j.user.email)||(AUTH&&AUTH.email)||""};}
-function authLerStorage(){try{return JSON.parse(localStorage.getItem("obra_auth")||"null");}catch(e){return null;}}
-function authAdotarStorage(){const st=authLerStorage();if(st&&st.access_token&&(!AUTH||st.expires_at>AUTH.expires_at||st.refresh_token!==AUTH.refresh_token)){AUTH=st;return true;}return false;}
-let _renovando=null;
-function authRenovar(forcar){
-  if(_renovando)return _renovando;
-  _renovando=(async()=>{
-    authAdotarStorage(); /* outra aba pode já ter renovado */
-    if(!AUTH||!AUTH.refresh_token)return false;
-    if(!forcar&&Date.now()<AUTH.expires_at-5*60000)return true;
-    const usado=AUTH.refresh_token;
-    try{const r=await fetch(`${SUPA.url}/auth/v1/token?grant_type=refresh_token`,{method:"POST",headers:{"apikey":SUPA.key,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:usado})});
-      if(!r.ok){
-        const st=authLerStorage();if(st&&st.refresh_token&&st.refresh_token!==usado){AUTH=st;return true;} /* outra aba renovou primeiro */
-        if(r.status===400||r.status===401||r.status===403){authSalvar(null);mostrarLogin("Sua sessão expirou — entre de novo.");}
-        return false;}
-      authSalvar(authDeResposta(await r.json()));return true;}catch(e){return false;}
-  })().finally(()=>{_renovando=null;});
-  return _renovando;
-}
-async function authGarantir(){authAdotarStorage();if(!AUTH)return false;if(Date.now()<AUTH.expires_at-5*60000)return true;return await authRenovar(true);}
-/* abas abertas ao mesmo tempo compartilham o mesmo login */
-window.addEventListener("storage",e=>{if(e.key!=="obra_auth")return;const st=authLerStorage();if(st)AUTH=st;else{AUTH=null;mostrarLogin("Você saiu do sistema em outra aba — entre de novo.");}});
-/* se o banco recusar por login vencido (401), renova o login e tenta de novo uma vez */
-(function(){const orig=window.fetch.bind(window);
-  window.fetch=async function(input,init){
-    const url=typeof input==="string"?input:((input&&input.url)||"");
-    const res=await orig(input,init);
-    if(res.status===401&&SUPA.url&&url.indexOf(SUPA.url+"/rest/")===0&&AUTH&&init&&init.headers){
-      const ok=await authRenovar(true);
-      if(ok&&AUTH){const h=Object.assign({},init.headers,{"Authorization":"Bearer "+AUTH.access_token});return orig(input,Object.assign({},init,{headers:h}));}
-    }
-    return res;
-  };
-})();
-function mostrarLogin(msg){const ls=document.getElementById("lockScreen");if(ls)ls.style.display="flex";const e=document.getElementById("lockErro");if(e){e.textContent=msg||"";e.style.display=msg?"block":"none";}}
-function esconderLogin(){const ls=document.getElementById("lockScreen");if(ls)ls.style.display="none";if(!_usuarioLogadoNome&&sessionStorage.getItem("obra_identificacao_pulada")!=="1")setTimeout(()=>abrirLoginUsuario(),300);}
-async function tentarDesbloquear(){
-  const email=(document.getElementById("lockEmail").value||"").trim().toLowerCase();const senha=document.getElementById("lockPass").value||"";
-  if(!email||!senha){mostrarLogin("Preencha e-mail e senha.");return;}
-  const btn=document.getElementById("lockBtn");if(btn){btn.disabled=true;btn.textContent="Entrando...";}
-  try{
-    const r=await fetch(`${SUPA.url}/auth/v1/token?grant_type=password`,{method:"POST",headers:{"apikey":SUPA.key,"Content-Type":"application/json"},body:JSON.stringify({email,password:senha})});
-    if(!r.ok){mostrarLogin(r.status===400?"E-mail ou senha incorretos.":"Não foi possível entrar (erro "+r.status+").");return;}
-    authSalvar(authDeResposta(await r.json()));
-    const c=await fetch(`${SUPA.url}/rest/v1/app_usuarios?select=email`,{headers:supaHeaders()});
-    const linhas=c.ok?await c.json():[];
-    if(!linhas.length){authSalvar(null);mostrarLogin("Este e-mail ainda não foi liberado no sistema — fale com o Vitor.");return;}
-    document.getElementById("lockPass").value="";esconderLogin();await loadFromSupabase(true);if(pendenciasNuvem()>0)reenviarPendencias();
-  }catch(e){mostrarLogin("Sem conexão com a nuvem — tente de novo.");}
-  finally{if(btn){btn.disabled=false;btn.textContent="Entrar";}}
-}
-async function authIniciar(){
-  try{AUTH=JSON.parse(localStorage.getItem("obra_auth")||"null");}catch(e){AUTH=null;}
-  if(!AUTH){mostrarLogin();return false;}
-  await authGarantir();
-  if(!AUTH)return false;
-  esconderLogin();return true;
-}
-function bloquearApp(){const a=AUTH;authSalvar(null);const fim=()=>location.reload();if(a&&a.access_token){fetch(`${SUPA.url}/auth/v1/logout?scope=local`,{method:"POST",headers:{"apikey":SUPA.key,"Authorization":"Bearer "+a.access_token}}).catch(()=>{}).finally(fim);}else fim();}
+async function tentarDesbloquear(){const val=document.getElementById("lockPass").value;const valTrim=val.trim();const h=await sha256(val);const ls=document.getElementById("lockScreen");const erro=document.getElementById("lockErro");if(h===SENHA_HASH||valTrim===SENHA_MESTRA){try{sessionStorage.setItem('obra_unlocked','1');}catch(e){}ls.style.display='none';if(!_usuarioLogadoNome&&sessionStorage.getItem('obra_identificacao_pulada')!=='1')setTimeout(()=>abrirLoginUsuario(),300);}else{erro.style.display='block';}}
+function bloquearApp(){try{sessionStorage.removeItem('obra_unlocked');}catch(e){}location.reload();}
 function confirmarRestaurar(){
   const val=prompt("Ação sensível: restaurar um backup SUBSTITUI todos os dados atuais.\nDigite a senha pra continuar:");
   if(val===null)return;
-  if(!ehSenhaMestra(val)){toast("Senha incorreta — restaurar cancelado.");return;}
+  if(!senhaOk(val,SENHA_SALVAR)){toast("Senha incorreta — restaurar cancelado.");return;}
   $("#fileimport").click();
 }
-
+(function(){try{if(!SENHA_ATIVA||sessionStorage.getItem('obra_unlocked')==='1'){document.addEventListener('DOMContentLoaded',()=>{const ls=document.getElementById('lockScreen');if(ls)ls.style.display='none';if(!_usuarioLogadoNome&&sessionStorage.getItem('obra_identificacao_pulada')!=='1')setTimeout(()=>abrirLoginUsuario(),500);});}}catch(e){}})();
 const KEYS=["func","locais","mov","faltas","ferias","baixadas","reemb","veiculos","rotas","abastecimentos","mobilizacoes","vagas","compras_setores","compras_pedidos","compras_despesas","compras_estoque","compras_contratos","compras_notas","compras_estoque_mov","compras_fornecedores","almox_pedidos","vagas_abertas"];
 const CFG_DEFAULT={baixadaCarencia:60,baixadaMes:2.5,faltaDesc:1,expF1:30,expF2:90,alertaBaixada:5,alertaAntecedenciaDias:20,comboioCapacidade:6000,diasAlertaParado:5,prazoNotaFiscalDias:5,alertaVencimentoDias:10,feriados:[],valorCafe:8,valorAlmoco:28,valorJantar:28};
 const SUPA={url:"https://imuguwwwlbwmqslmsmrk.supabase.co",key:"sb_publishable_c0RC7oGRtKQ0ZskiLnmbHQ_me4LMDoF"};
 const LOGO_PRINER="data:image/png;base64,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";
 const LOGO_VALE="data:image/png;base64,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";
-function supaHeaders(extra){return Object.assign({"apikey":SUPA.key,"Content-Type":"application/json"},AUTH&&AUTH.access_token?{"Authorization":"Bearer "+AUTH.access_token}:{},extra||{});}
+function supaHeaders(extra){return Object.assign({"apikey":SUPA.key,"Content-Type":"application/json"},extra||{});}
 let _pendingWrites=0;
-async function dbUpsert(table,obj){if(!SUPA.url)return true;if(!AUTH){_ultimoErroNuvem="sem login";return false;}_pendingWrites++;try{const res=await fetch(`${SUPA.url}/rest/v1/${table}`,{method:"POST",headers:supaHeaders({"Prefer":"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify({id:String(obj.id),data:obj})});if(!res.ok){console.error("Supabase upsert falhou",table,res.status,await res.text());_ultimoErroNuvem=res.status;_nuvemOk=false;buildNav();return false;}return true;}catch(e){console.error("Supabase upsert falhou",table,e);_ultimoErroNuvem="sem conexão";_nuvemOk=false;buildNav();return false;}finally{_pendingWrites--;}}
-async function dbDelete(table,id){if(!SUPA.url)return true;if(!AUTH){_ultimoErroNuvem="sem login";return false;}_pendingWrites++;try{const res=await fetch(`${SUPA.url}/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`,{method:"DELETE",headers:supaHeaders()});if(!res.ok){console.error("Supabase delete falhou",table,res.status);_ultimoErroNuvem=res.status;_nuvemOk=false;buildNav();return false;}return true;}catch(e){console.error("Supabase delete falhou",table,e);_ultimoErroNuvem="sem conexão";_nuvemOk=false;buildNav();return false;}finally{_pendingWrites--;}}
+async function dbUpsert(table,obj){if(!SUPA.url)return true;_pendingWrites++;try{const res=await fetch(`${SUPA.url}/rest/v1/${table}`,{method:"POST",headers:supaHeaders({"Prefer":"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify({id:String(obj.id),data:obj})});if(!res.ok){console.error("Supabase upsert falhou",table,res.status,await res.text());_ultimoErroNuvem=res.status;_nuvemOk=false;buildNav();return false;}return true;}catch(e){console.error("Supabase upsert falhou",table,e);_ultimoErroNuvem="sem conexão";_nuvemOk=false;buildNav();return false;}finally{_pendingWrites--;}}
+async function dbDelete(table,id){if(!SUPA.url)return true;_pendingWrites++;try{const res=await fetch(`${SUPA.url}/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`,{method:"DELETE",headers:supaHeaders()});if(!res.ok){console.error("Supabase delete falhou",table,res.status);_ultimoErroNuvem=res.status;_nuvemOk=false;buildNav();return false;}return true;}catch(e){console.error("Supabase delete falhou",table,e);_ultimoErroNuvem="sem conexão";_nuvemOk=false;buildNav();return false;}finally{_pendingWrites--;}}
 const _parciais={},_tamTab={};
 async function dbFetchTable(table){
   /* páginas adaptativas: começa em 200; se o servidor devolver 5xx (tempo esgotado por registros pesados), reduz a página
@@ -478,9 +393,9 @@ function finalizaFetch(table,all,puladas){
   try{_tamTab[table]=Math.round(JSON.stringify(all).length/1024);}catch(e){}
   return all;
 }
-async function syncCfg(){if(!SUPA.url||!AUTH)return;try{await fetch(`${SUPA.url}/rest/v1/cfg`,{method:"POST",headers:supaHeaders({"Prefer":"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify({id:"cfg",data:DB.cfg})});}catch(e){console.error("Supabase cfg falhou",e);}}
+async function syncCfg(){if(!SUPA.url)return;try{await fetch(`${SUPA.url}/rest/v1/cfg`,{method:"POST",headers:supaHeaders({"Prefer":"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify({id:"cfg",data:DB.cfg})});}catch(e){console.error("Supabase cfg falhou",e);}}
 let _nuvemOk=null;
-async function loadFromSupabase(mostrarToast,apenas){if(!SUPA.url||!AUTH)return;if(_pendingWrites>0){setTimeout(()=>loadFromSupabase(mostrarToast,apenas),800);return;}if(_carregando){if(mostrarToast)toast("Já está atualizando — aguarde um instante.");return;}_carregando=true;_ultimaTentativaTs=Date.now();try{const falhas=[];let falhasSeguidas=0,suspeitaGeral=false;for(const k of (apenas||KEYS)){const arr=await dbFetchTableComRetry(k);
+async function loadFromSupabase(mostrarToast,apenas){if(!SUPA.url)return;if(_pendingWrites>0){setTimeout(()=>loadFromSupabase(mostrarToast,apenas),800);return;}if(_carregando){if(mostrarToast)toast("Já está atualizando — aguarde um instante.");return;}_carregando=true;_ultimaTentativaTs=Date.now();try{const falhas=[];let falhasSeguidas=0,suspeitaGeral=false;for(const k of (apenas||KEYS)){const arr=await dbFetchTableComRetry(k);
       if(arr===null){
         falhas.push(k);falhasSeguidas++;
         if(falhasSeguidas>=2&&!apenas){ /* disjuntor: 3 tabelas seguidas fora = nuvem fora do ar; não insiste nas demais */
@@ -523,7 +438,7 @@ function _txtUltima(){
   return " · atualizado "+h+(modoAtualizacao()==="manual"?" (só manual)":"");
 }
 function tickAtualizacao(){
-  if(!SUPA.url||!AUTH||document.hidden||ov.classList.contains("on")||_pendingWrites>0)return;
+  if(!SUPA.url||document.hidden||ov.classList.contains("on")||_pendingWrites>0)return;
   const agora=Date.now();
   if(pendenciasNuvem()>0&&agora-_ultimoReenvioTs>=120000){_ultimoReenvioTs=agora;reenviarPendencias();}
   if(_tabelasFalharam.length&&agora-_ultimaTentativaTs>=180000){loadFromSupabase(false,_tabelasFalharam.slice());return;}
@@ -606,7 +521,6 @@ function copiarDiagnostico(){
 }
 async function dbUpsertLote(table,objs){
   if(!SUPA.url||!objs.length)return true;
-  if(!AUTH){_ultimoErroNuvem="sem login";return false;}
   _pendingWrites++;
   try{
     const res=await fetch(`${SUPA.url}/rest/v1/${table}`,{method:"POST",headers:supaHeaders({"Prefer":"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify(objs.map(o=>({id:String(o.id),data:o})))});
@@ -619,7 +533,7 @@ async function reenviarTabelasVazias(){
   if(!SUPA.url){toast("Nuvem não configurada.");return;}
   const senha=prompt("Esta ação envia os dados DESTE navegador para tabelas que estão VAZIAS na nuvem. Digite a senha mestra pra continuar:");
   if(senha===null)return;
-  if(!ehSenhaMestra(senha)){toast("Senha incorreta.");return;}
+  if(senha!==SENHA_MESTRA){toast("Senha incorreta.");return;}
   toast("Conferindo a nuvem...");
   const alvo=[];
   for(const k of KEYS){
@@ -772,7 +686,7 @@ function exportExperienciaExcel(){
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.length?rows:[{"—":"sem dados"}]),"Experiência");
   XLSX.writeFile(wb,"controle-experiencia-"+iso(today())+".xlsx");toast("Exportado.");
 }
-function funcNome(id){const f=pessoaPorId(id);return f?f.nome:"—";}
+function funcNome(id){const f=DB.func.find(x=>x.id===id);return f?f.nome:"—";}
 function localNome(id){const l=DB.locais.find(x=>x.id===id);return l?l.nome:"—";}
 function ativo(f){return !f.demissao&&!f.transferidoEm;}
 function transferido(f){return !!f.transferidoEm&&!f.demissao;}
@@ -841,7 +755,7 @@ function migrarPermissoesAntigas(f){
 function nivelPermissaoUsuario(secaoChave){
   if(!_usuarioLogadoId)return null;
   if(_usuarioLogadoId==="__emergencia__")return"salvar";
-  const f=pessoaPorId(_usuarioLogadoId);
+  const f=DB.func.find(x=>x.id===_usuarioLogadoId);
   if(!f)return null;
   if(usuarioLogadoPodeAutorizarPin())return"salvar";
   const perms=migrarPermissoesAntigas(f);
@@ -849,100 +763,17 @@ function nivelPermissaoUsuario(secaoChave){
   if(f.perfilSoLeitura&&nivel==="salvar")nivel="ver";
   return nivel;
 }
-/* ===== CONTROLE SEDE: quem não está na lista de funcionários, mas precisa acessar (nome + CPF + permissões) ===== */
-function acessosSede(){return Array.isArray(DB.cfg&&DB.cfg.acessosSede)?DB.cfg.acessosSede:[];}
-function pessoaPorId(id){if(!id)return null;return DB.func.find(x=>x.id===id)||acessosSede().find(x=>x.id===id)||null;}
-function salvarPessoa(p){save(p&&p._sede?"cfg":"func");}
-function pessoasPermissao(){return DB.func.filter(ativo).concat(acessosSede());}
-function temLiberacao(f){
-  if(f.podeAutorizarPin||f.aprovadorPedidos===true)return true;
-  const n=normalizaNome(f.nome||"");if(n.includes("VITOR")&&n.includes("MARTINS"))return true;
-  const p=migrarPermissoesAntigas(f);if(Object.values(p).some(v=>v&&v!=="nenhum"))return true;
-  const a=areasRestritas();return Object.keys(a).some(k=>(a[k]||[]).includes(f.id));
-}
-function fmtCpf(c){c=soDigitos(c||"").padStart(11,"0");return c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,"$1.$2.$3-$4");}
-function sedeAdicionar(){
-  const nome=($("#sd_nome").value||"").trim().toUpperCase();const cpf=soDigitos($("#sd_cpf").value||"");
-  if(!nome||cpf.length!==11){toast("Informe o nome e o CPF (11 números).");return;}
-  if(!_ultimaCargaTs){toast("Espere os dados carregarem da nuvem.");return;}
-  const pad=x=>soDigitos(x).padStart(11,"0");
-  if(DB.func.some(f=>ativo(f)&&f.cpf&&pad(f.cpf)===cpf)){toast("Esse CPF já está na lista de funcionários — ajuste as permissões direto na pessoa.");return;}
-  if(acessosSede().some(x=>pad(x.cpf)===cpf)){toast("Esse CPF já está no Controle Sede.");return;}
-  const p={id:"sede_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nome,cpf,_sede:true,permissoes:{}};
-  DB.cfg.acessosSede=acessosSede().concat([p]);save("cfg");toast(nome+" incluído(a) — agora ajuste as permissões.");
-  window._gpSelecionado=p.id;renderListaPermissoes();renderDetalhePermissoes();
-}
-function sedeRemover(id){
-  const p=acessosSede().find(x=>x.id===id);if(!p)return;
-  if(!confirm("Remover "+p.nome+" do Controle Sede? A pessoa perde o acesso pelo CPF."))return;
-  DB.cfg.acessosSede=acessosSede().filter(x=>x.id!==id);
-  const a=areasRestritas();Object.keys(a).forEach(k=>{a[k]=(a[k]||[]).filter(x=>x!==id);});DB.cfg.areasRestritas=a;
-  save("cfg");toast("Removido do Controle Sede.");window._gpSelecionado="__sede__";renderListaPermissoes();renderDetalhePermissoes();
-}
-/* ===== ÁREAS RESTRITAS: só quem está na lista vê a tela (nem Admin total passa, só o Vitor) e ao abrir pede a senha mestra ===== */
-const AREAS_RESTRITAS_FIXAS=["reemb","recrutamento"];
-function areasRestritas(){const a=Object.assign({},(DB.cfg&&DB.cfg.areasRestritas)||{});AREAS_RESTRITAS_FIXAS.forEach(t=>{if(!Array.isArray(a[t]))a[t]=[];});return a;}
-function telaRestrita(v){return Object.prototype.hasOwnProperty.call(areasRestritas(),v);}
-function usuarioEhVitor(){if(_usuarioLogadoId==="__emergencia__")return true;const f=pessoaPorId(_usuarioLogadoId);if(!f)return false;const n=normalizaNome(f.nome);return n.includes("VITOR")&&n.includes("MARTINS");}
-function podeVerRestrita(v){if(!telaRestrita(v))return true;if(!_usuarioLogadoId)return false;if(usuarioEhVitor())return true;return (areasRestritas()[v]||[]).includes(_usuarioLogadoId);}
-/* Abas de dentro das páginas que também podem virar área restrita */
-const ABAS_RESTRINGIVEIS=[
-  {id:"baixada:plano",tela:"baixada",nome:"Baixada › 🎄 Planejamento do recesso",ativa:()=>_baixAba==="plano",voltar:()=>{_baixAba="banco";}},
-  {id:"baixada:ferias",tela:"baixada",nome:"Baixada › 🏖 Férias",ativa:()=>_baixAba==="ferias",voltar:()=>{_baixAba="banco";}},
-  {id:"notasfiscais:controle",tela:"notasfiscais",nome:"Notas Fiscais › 📋 Controle: OC → nota → pagamento",ativa:()=>_nfAba==="controle",voltar:()=>{_nfAba="notas";}},
-  {id:"pedidos:urg",tela:"pedidos",nome:"Pedidos › 📊 Controle de pedidos",ativa:()=>_pedAba==="urg",voltar:()=>{_pedAba="lista";}}
-];
-function nomeTela(v){const ab=ABAS_RESTRINGIVEIS.find(a=>a.id===v);if(ab)return ab.nome;const m=MENU.find(x=>x.v===v);return m?m.l:v;}
-window._restritaOk=window._restritaOk||{};
-function desbloquearRestrita(v){const el=$("#area_restrita_senha");if(el&&ehSenhaMestra(el.value)){window._restritaOk[v]=true;render();}else{toast((DB.cfg&&DB.cfg.senhaMestraHash)?"Senha incorreta.":"A senha mestra ainda não foi definida — use 🔑 Senhas do sistema.");}}
-function _salvarAreas(a){if(!_ultimaCargaTs){toast("Espere os dados carregarem da nuvem.");return false;}DB.cfg.areasRestritas=a;save("cfg");return true;}
-function arAlternarPessoa(v,fid,liberar){const a=areasRestritas();const l=new Set(a[v]||[]);if(liberar)l.add(fid);else l.delete(fid);a[v]=[...l];if(_salvarAreas(a)){toast(liberar?"Acesso liberado.":"Acesso removido.");renderDetalhePermissoes();buildNav();}}
-function arAbrirSelecao(v){
-  window._arArea=v;window._arSel=new Set();
-  openModal(`<div class="modal-h"><h3>Liberar pessoas — ${esc(nomeTela(v))}</h3><button class="x" onclick="closeModal()">×</button></div><div class="modal-b">
-    <input type="search" id="ar_busca" placeholder="Buscar por nome..." oninput="arRenderSelecao()" style="width:100%;padding:9px;border:1px solid #dcdfe3;border-radius:8px;margin-bottom:8px">
-    <div style="font-size:12.5px;margin-bottom:8px"><a href="#" onclick="arMarcarVisiveis(true);return false">Marcar todos da lista</a> · <a href="#" onclick="arMarcarVisiveis(false);return false">Desmarcar todos</a></div>
-    <div id="ar_lista" style="max-height:52vh;overflow-y:auto;border:1px solid #eef0ec;border-radius:8px;padding:4px 10px"></div>
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px"><span id="ar_cont" class="hint">Nenhuma pessoa marcada</span><button class="btn btn-a" onclick="arConfirmarSelecao()">Liberar marcadas</button></div>
-  </div>`);
-  arRenderSelecao();setTimeout(()=>{const b=$("#ar_busca");if(b)b.focus();},50);
-}
-function _arCandidatos(){const v=window._arArea;const lib=new Set(areasRestritas()[v]||[]);const q=normalizaNome(($("#ar_busca")||{}).value||"");return porNome(pessoasPermissao().filter(f=>!lib.has(f.id)&&(!q||normalizaNome(f.nome).includes(q))));}
-function arRenderSelecao(){
-  const el=$("#ar_lista");if(!el)return;const L=_arCandidatos(),sel=window._arSel;
-  const linha=f=>`<label style="display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid #f2f3f0;cursor:pointer"><input type="checkbox" ${sel.has(f.id)?"checked":""} onchange="arMarcar('${f.id}',this.checked)" style="width:18px;height:18px"><span>${esc(f.nome)}${f._sede?' <span class="tag t-amber" style="font-size:9px">controle sede</span>':vinculoDe(f)==="Sede"?' <span class="tag t-amber" style="font-size:9px">sede</span>':''}</span></label>`;
-  const c=L.filter(temLiberacao),o=L.filter(f=>!temLiberacao(f));
-  const tit=t=>`<div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 2px">${t}</div>`;
-  el.innerHTML=L.length?(c.length?tit("✅ Já têm liberação em alguma página ("+c.length+")")+c.map(linha).join(""):"")+(o.length?tit("Demais pessoas ("+o.length+")")+o.map(linha).join(""):""):'<p class="hint" style="padding:10px 0">Ninguém encontrado.</p>';
-  const n=sel.size;const ct=$("#ar_cont");if(ct)ct.textContent=n?n+" pessoa(s) marcada(s)":"Nenhuma pessoa marcada";
-}
-function arMarcar(id,on){if(on)window._arSel.add(id);else window._arSel.delete(id);const n=window._arSel.size;const ct=$("#ar_cont");if(ct)ct.textContent=n?n+" pessoa(s) marcada(s)":"Nenhuma pessoa marcada";}
-function arMarcarVisiveis(on){_arCandidatos().forEach(f=>{if(on)window._arSel.add(f.id);else window._arSel.delete(f.id);});arRenderSelecao();}
-function arConfirmarSelecao(){
-  const v=window._arArea,ids=[...window._arSel];if(!ids.length){toast("Marque pelo menos uma pessoa.");return;}
-  const a=areasRestritas();a[v]=[...new Set((a[v]||[]).concat(ids))];
-  if(_salvarAreas(a)){closeModal();toast(ids.length+" pessoa(s) liberada(s) em \""+nomeTela(v)+"\".");renderDetalhePermissoes();buildNav();}
-}
-function arTornarRestrita(v){if(!v)return;const a=areasRestritas();if(a[v])return;a[v]=[];if(_salvarAreas(a)){toast("\""+nomeTela(v)+"\" agora é área restrita.");renderDetalhePermissoes();buildNav();}}
-function arRemoverRestricao(v){if(AREAS_RESTRITAS_FIXAS.includes(v))return;if(!confirm("Tirar a restrição de \""+nomeTela(v)+"\"? Volta a valer só a permissão normal de cada pessoa."))return;const a=areasRestritas();delete a[v];if(_salvarAreas(a)){toast("Restrição removida.");renderDetalhePermissoes();buildNav();}}
-const PERM_SEMID_PADRAO={painel:"ver"}; /* até o Vitor configurar: sem CPF vê só o Painel */
-function permissoesSemId(){return Object.assign({},(DB.cfg&&DB.cfg.permissoesSemId)||PERM_SEMID_PADRAO);}
-function nivelSemId(chave){const n=permissoesSemId()[chave]||"nenhum";return n==="salvar"?"ver":n;}
-function mudarPermissaoSemId(chave,nivel){
-  if(!_ultimaCargaTs){toast("Espere os dados carregarem da nuvem.");return;}
-  const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
-}
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-10-02.58";
+const APP_VERSAO="v2026-10-02.59";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
-  {
-    menuFiltrado=MENU.filter(m=>{if(m.sec)return true;if(m.v==="aprovacoes")return usuarioEhAprovador();if(telaRestrita(m.v))return podeVerRestrita(m.v);const chave=secaoDaTela(m.v);if(!chave)return true;if(!_usuarioLogadoId)return m.v==="inicio"||nivelSemId(chave)!=="nenhum";return nivelPermissaoUsuario(chave)!=="nenhum";});
+  if(_usuarioLogadoId){
+    menuFiltrado=MENU.filter(m=>{if(m.sec)return true;if(m.v==="aprovacoes")return usuarioEhAprovador();const chave=secaoDaTela(m.v);if(!chave)return true;return nivelPermissaoUsuario(chave)!=="nenhum";});
     menuFiltrado=menuFiltrado.filter((m,i)=>{if(!m.sec)return true;for(let j=i+1;j<menuFiltrado.length;j++){if(menuFiltrado[j].sec)return false;return true;}return false;});
-    if(CUR!=="permissoes"&&!menuFiltrado.some(m=>m.v===CUR)){CUR=_usuarioLogadoId?(menuFiltrado.some(m=>m.v==="inicio")?"inicio":"painel"):((menuFiltrado.find(m=>!m.sec&&m.v!=="inicio"&&secaoDaTela(m.v))||{v:"inicio"}).v);setTimeout(render,0);}
- else if(_usuarioLogadoId&&!window._inicioLanding&&CUR==="painel"&&menuFiltrado.some(m=>m.v==="inicio")){window._inicioLanding=true;CUR="inicio";setTimeout(render,0);}
+    if(CUR!=="permissoes"&&!menuFiltrado.some(m=>m.v===CUR)){CUR=menuFiltrado.some(m=>m.v==="inicio")?"inicio":"painel";setTimeout(render,0);}
+ else if(!window._inicioLanding&&CUR==="painel"&&menuFiltrado.some(m=>m.v==="inicio")){window._inicioLanding=true;CUR="inicio";setTimeout(render,0);}
   }
-  nav.innerHTML=`<div class="brand"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><img src="${LOGO_PRINER}" style="height:26px;display:block;border-radius:4px"><div style="background:#fff;border-radius:6px;padding:4px 7px;display:inline-flex"><img src="${LOGO_VALE}" style="height:16px;display:block"></div></div><b>Central da Obra</b><span>GM.MG.00083 — Vale — Nova Lima</span><span style="font-size:10px;color:#c7ccd3;text-transform:none;letter-spacing:normal;display:block;margin-top:6px;line-height:1.5">Eng. Preposto: Arthur Ferreira<br>Resp. Central: Vitor Martins (Sup. Adm.)</span></div>`+usuarioBadge+menuFiltrado.map(m=>m.sec?`<div class="sec">${m.sec}</div>`:`<a class="mi ${m.v===CUR?'on':''}" data-v="${m.v}"><span class="ic">${m.ic}</span><span class="lbl">${m.l}${m.v==="aprovacoes"?badgeAprovacoes():m.v==="avisos"?badgeAvisos():""}</span></a>`).join("")+`<div class="foot">${statusTxt}${SUPA.url?' · <a href="#" onclick="loadFromSupabase(true);return false" style="color:#9aa3ad;text-decoration:underline">🔄 Atualizar</a>':""}${SUPA.url?`<br><span style="opacity:.9">Atualizar sozinho: <select onchange="setModoAtualizacao(this.value)" style="background:#1a2733;color:#cdd3da;border:1px solid #33414f;border-radius:4px;font-size:11px"><option value="15" ${modoAtualizacao()==="15"?"selected":""}>a cada 15 min</option><option value="30" ${modoAtualizacao()==="30"?"selected":""}>a cada 30 min</option><option value="manual" ${modoAtualizacao()==="manual"?"selected":""}>só manual</option></select></span>`:""}<br>Backup na tela Painel.<br><a href="#" onclick="bloquearApp();return false" style="color:#9aa3ad;text-decoration:underline">🔒 Sair</a><br><a href="#" onclick="abrirSenhasSistema();return false" style="color:#9aa3ad;text-decoration:underline">🔑 Senhas do sistema</a><br><a href="#" onclick="confirmarRestaurar();return false" style="color:#5a6270;text-decoration:underline;font-size:10px">⚠ Restaurar backup (avançado)</a><br><a href="#" onclick="abrirDiagnostico();return false" style="color:#9aa3ad;text-decoration:underline">🔎 Diagnóstico dos dados</a><br><a href="#" onclick="abrirGerenciarPermissoes();return false" style="color:#9aa3ad;text-decoration:underline">⚙ Gerenciar permissões</a><br><span style="opacity:.6">Versão do arquivo: ${APP_VERSAO}</span></div>`;nav.querySelectorAll("a.mi").forEach(a=>a.addEventListener("click",()=>{CUR=a.dataset.v;VIEWER=(CUR==="areas");buildNav();render();window.scrollTo(0,0);}));atualizarBannerIdentificacao();}
+  nav.innerHTML=`<div class="brand"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><img src="${LOGO_PRINER}" style="height:26px;display:block;border-radius:4px"><div style="background:#fff;border-radius:6px;padding:4px 7px;display:inline-flex"><img src="${LOGO_VALE}" style="height:16px;display:block"></div></div><b>Central da Obra</b><span>GM.MG.00083 — Vale — Nova Lima</span><span style="font-size:10px;color:#c7ccd3;text-transform:none;letter-spacing:normal;display:block;margin-top:6px;line-height:1.5">Eng. Preposto: Murilo Meira<br>Resp. Central: Vitor Martins (Sup. Adm.)<br>Adm. (coparticipação): Priscila e Vinícius</span></div>`+usuarioBadge+menuFiltrado.map(m=>m.sec?`<div class="sec">${m.sec}</div>`:`<a class="mi ${m.v===CUR?'on':''}" data-v="${m.v}"><span class="ic">${m.ic}</span><span class="lbl">${m.l}${m.v==="aprovacoes"?badgeAprovacoes():m.v==="avisos"?badgeAvisos():""}</span></a>`).join("")+`<div class="foot">${statusTxt}${SUPA.url?' · <a href="#" onclick="loadFromSupabase(true);return false" style="color:#9aa3ad;text-decoration:underline">🔄 Atualizar</a>':""}${SUPA.url?`<br><span style="opacity:.9">Atualizar sozinho: <select onchange="setModoAtualizacao(this.value)" style="background:#1a2733;color:#cdd3da;border:1px solid #33414f;border-radius:4px;font-size:11px"><option value="15" ${modoAtualizacao()==="15"?"selected":""}>a cada 15 min</option><option value="30" ${modoAtualizacao()==="30"?"selected":""}>a cada 30 min</option><option value="manual" ${modoAtualizacao()==="manual"?"selected":""}>só manual</option></select></span>`:""}<br>Backup na tela Painel.<br><a href="#" onclick="bloquearApp();return false" style="color:#9aa3ad;text-decoration:underline">🔒 Bloquear</a><br><a href="#" onclick="confirmarRestaurar();return false" style="color:#5a6270;text-decoration:underline;font-size:10px">⚠ Restaurar backup (avançado)</a><br><a href="#" onclick="abrirDiagnostico();return false" style="color:#9aa3ad;text-decoration:underline">🔎 Diagnóstico dos dados</a><br><a href="#" onclick="abrirGerenciarPermissoes();return false" style="color:#9aa3ad;text-decoration:underline">⚙ Gerenciar permissões</a><br><span style="opacity:.6">Versão do arquivo: ${APP_VERSAO}</span></div>`;nav.querySelectorAll("a.mi").forEach(a=>a.addEventListener("click",()=>{CUR=a.dataset.v;VIEWER=(CUR==="areas");buildNav();render();window.scrollTo(0,0);}));atualizarBannerIdentificacao();}
 function atualizarBannerIdentificacao(){
   const el=$("#idBanner");if(!el)return;
   el.innerHTML=_usuarioLogadoNome?"":`<div class="idbanner-bar" onclick="abrirLoginUsuario()">👤 <b>Você ainda não se identificou.</b> Clique aqui pra identificar-se com seu CPF — isso garante que fique registrado quem faz cada alteração no sistema.<span style="text-decoration:underline;white-space:nowrap">Identificar-se →</span></div>`;
@@ -951,10 +782,9 @@ let _usuarioLogadoId="",_usuarioLogadoNome="";
 try{const s=JSON.parse(sessionStorage.getItem('obra_usuario')||'null');if(s){_usuarioLogadoId=s.id;_usuarioLogadoNome=s.nome;}}catch(e){}
 function nomeUsuarioLogado(){return _usuarioLogadoNome;}
 function abrirGerenciarPermissoes(){
-  if(!(DB.cfg&&DB.cfg.senhaPermissoesHash)){toast("A senha de permissões ainda não foi definida — defina agora.");if(!definirSenhaSistema("senhaPermissoesHash","senha de permissões"))return;}
-  else{const senha=prompt("Senha exclusiva pra gerenciar permissões:");
+  const senha=prompt("Senha exclusiva pra gerenciar permissões:");
   if(senha===null)return;
-  if(!ehSenhaPermissoes(senha)){toast("Senha incorreta.");return;}}
+  if(senha!==SENHA_PERMISSOES){toast("Senha incorreta.");return;}
   CUR="permissoes";window._gpSelecionado=window._gpSelecionado||null;render();
 }
 function vPermissoes(){
@@ -974,92 +804,45 @@ function vPermissoes(){
 }
 function renderListaPermissoes(){
   const termo=(window._gpBusca||"").toLowerCase();
-  const lista=porNome(pessoasPermissao().filter(f=>!termo||f.nome.toLowerCase().includes(termo)));
+  const lista=porNome(DB.func.filter(f=>ativo(f)&&(!termo||f.nome.toLowerCase().includes(termo))));
   const el=$("#gp_lista");if(!el)return;
-  const sel=window._gpSelecionado;
-  const fixo=(id,txt)=>`<div onclick="window._gpSelecionado='${id}';renderListaPermissoes();renderDetalhePermissoes()" style="cursor:pointer;padding:10px 12px;border-radius:8px;margin-bottom:6px;border:1px dashed #b9c2bd;background:${sel===id?'#eef2ee':'transparent'};font-weight:${sel===id?'700':'400'}">${txt}</div>`;
-  const item=f=>`<div onclick="window._gpSelecionado='${f.id}';renderListaPermissoes();renderDetalhePermissoes()" style="cursor:pointer;padding:9px 12px;border-radius:8px;margin-bottom:3px;background:${sel===f.id?'#eef2ee':'transparent'};font-weight:${sel===f.id?'700':'400'}">${esc(f.nome)}${f.podeAutorizarPin?' <span class="tag t-green" style="font-size:9px">admin</span>':''}${f._sede?' <span class="tag t-amber" style="font-size:9px">controle sede</span>':(vinculoDe(f)==="Sede"?' <span class="tag t-amber" style="font-size:9px">sede</span>':'')}</div>`;
-  const com=lista.filter(temLiberacao),sem=lista.filter(f=>!temLiberacao(f));
-  const tit=t=>`<div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin:14px 4px 6px">${t}</div>`;
-  el.innerHTML=fixo('__areas__','🔒 Áreas restritas')+fixo('__semid__','👥 Sem identificação (sem CPF)')+fixo('__sede__','🏢 Controle Sede ('+acessosSede().length+')')
-    +(lista.length?tit('✅ Com liberação ('+com.length+')')+(com.map(item).join("")||'<p class="hint">Ninguém.</p>')+tit('Sem liberação ('+sem.length+')')+sem.map(item).join(""):'<p class="hint" style="margin-top:10px">Ninguém encontrado.</p>');
+  el.innerHTML=lista.length?lista.map(f=>`<div onclick="window._gpSelecionado='${f.id}';renderListaPermissoes();renderDetalhePermissoes()" style="cursor:pointer;padding:10px 12px;border-radius:8px;margin-bottom:4px;background:${window._gpSelecionado===f.id?'#eef2ee':'transparent'};font-weight:${window._gpSelecionado===f.id?'700':'400'}">${esc(f.nome)}${f.podeAutorizarPin?' <span class="tag t-green" style="font-size:9px">admin</span>':''}</div>`).join(""):'<p class="hint">Ninguém encontrado.</p>';
 }
 function renderDetalhePermissoes(){
   const el=$("#gp_detalhe");if(!el)return;
-  if(window._gpSelecionado==="__areas__"){
-    const a=areasRestritas();
-    const pessoas=porNome(pessoasPermissao());
-    const card=v=>{const lib=new Set(a[v]||[]);const libs=pessoas.filter(f=>lib.has(f.id));const outros=pessoas.filter(f=>!lib.has(f.id));
-      return `<div style="border:1px solid #e3e7e2;border-radius:10px;padding:16px;margin-bottom:14px">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><b style="font-size:15px">🔒 ${esc(nomeTela(v))}</b>${AREAS_RESTRITAS_FIXAS.includes(v)?'<span class="hint">sempre restrita</span>':`<button class="btn btn-g btn-sm" onclick="arRemoverRestricao('${v}')">Tirar restrição</button>`}</div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${libs.length?libs.map(f=>`<span class="tag t-green" style="font-size:12px;padding:5px 9px">${esc(f.nome)} <a href="#" onclick="arAlternarPessoa('${v}','${f.id}',false);return false" style="margin-left:4px;color:inherit;text-decoration:none">✕</a></span>`).join(""):'<span class="hint">Ninguém liberado ainda (só o Vitor entra).</span>'}</div>
-        <button class="btn btn-a btn-sm" onclick="arAbrirSelecao('${v}')">+ Liberar pessoas</button></div>`;};
-    const naoRestritas=SECOES_PERMISSAO.filter(x=>!a[x.chave]&&x.chave!=="inicio");
-    el.innerHTML=`<div class="panel" style="padding:24px">
-     <h2 style="margin:0 0 4px;font-size:19px">🔒 Áreas restritas</h2>
-     <p class="hint" style="margin-bottom:18px">Só quem estiver na lista vê a tela no menu — <b>nem o Admin total entra sem estar aqui</b> (só o Vitor). Mesmo liberada, a pessoa precisa digitar a <b>senha mestra</b> para abrir. Dentro da tela, salvar continua seguindo a permissão normal de cada um.</p>
-     ${Object.keys(a).map(card).join("")}
-     <div style="display:flex;gap:8px;align-items:center;margin-top:6px"><select id="ar_nova" style="flex:1;padding:8px;font-size:13.5px"><option value="">Escolha uma página ou aba para tornar restrita...</option><optgroup label="Páginas">${naoRestritas.map(x=>`<option value="${x.chave}">${esc(x.nome)}</option>`).join("")}</optgroup><optgroup label="Abas dentro das páginas">${ABAS_RESTRINGIVEIS.filter(x=>!a[x.id]).map(x=>`<option value="${x.id}">${esc(x.nome)}</option>`).join("")}</optgroup></select><button class="btn btn-a btn-sm" onclick="arTornarRestrita($('#ar_nova').value)">Tornar restrita</button></div>
-    </div>`;
-    return;
-  }
-  if(window._gpSelecionado==="__semid__"){
-    const p=permissoesSemId();
-    const linha=s=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:11px 0;border-bottom:1px solid #eef0ec"><b style="font-size:14px">${esc(s.nome)}</b><select onchange="mudarPermissaoSemId('${s.chave}',this.value)" style="min-width:150px;padding:7px;font-size:13.5px"><option value="nenhum" ${(p[s.chave]||"nenhum")==="nenhum"?"selected":""}>Nenhum</option><option value="ver" ${p[s.chave]==="ver"||p[s.chave]==="salvar"?"selected":""}>Ver</option></select></div>`;
-    el.innerHTML=`<div class="panel" style="padding:24px">
-     <h2 style="margin:0 0 4px;font-size:19px">👥 Sem identificação</h2>
-     <p class="hint" style="margin-bottom:20px">O que aparece para quem entrou com o login e <b>não</b> informou o CPF. Essas pessoas só podem <b>ver</b> — para salvar ou editar, o sistema sempre pede o CPF.</p>
-     ${SECOES_PERMISSAO.filter(s=>s.chave!=="inicio").map(linha).join("")}
-     <p class="hint" style="margin-top:14px">🔒 Áreas restritas nunca aparecem para quem está sem identificação.</p></div>`;
-    return;
-  }
-  if(window._gpSelecionado==="__sede__"){
-    const L=porNome(acessosSede().slice());
-    el.innerHTML=`<div class="panel" style="padding:24px">
-     <h2 style="margin:0 0 4px;font-size:19px">🏢 Controle Sede</h2>
-     <p class="hint" style="margin-bottom:18px">Pessoas que <b>não estão na lista de funcionários</b> (ex.: equipe da sede), mas precisam usar o sistema. Elas se identificam pelo CPF normalmente e <b>não entram no efetivo</b>. Depois de incluir, clique no nome para liberar ou restringir as telas.</p>
-     <div style="display:grid;grid-template-columns:1fr 180px auto;gap:8px;align-items:end;margin-bottom:20px">
-       <div class="fg" style="margin:0"><label>Nome</label><input type="text" id="sd_nome" placeholder="Nome completo"></div>
-       <div class="fg" style="margin:0"><label>CPF</label><input type="text" id="sd_cpf" inputmode="numeric" placeholder="só números" onkeydown="if(event.key==='Enter')sedeAdicionar()"></div>
-       <button class="btn btn-a" onclick="sedeAdicionar()">+ Incluir</button>
-     </div>
-     ${L.length?L.map(p=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #eef0ec"><div><b>${esc(p.nome)}</b> ${temLiberacao(p)?'<span class="tag t-green" style="font-size:9px">com liberação</span>':'<span class="tag" style="font-size:9px">sem liberação</span>'}<br><small style="color:var(--muted)">CPF ${fmtCpf(p.cpf)}</small></div><div style="display:flex;gap:6px"><button class="btn btn-a btn-sm" onclick="window._gpSelecionado='${p.id}';renderListaPermissoes();renderDetalhePermissoes()">Permissões</button><button class="btn btn-g btn-sm" onclick="sedeRemover('${p.id}')">Remover</button></div></div>`).join(""):'<p class="hint">Ninguém cadastrado ainda.</p>'}
-    </div>`;
-    return;
-  }
-  const f=pessoaPorId(window._gpSelecionado);
+  const f=DB.func.find(x=>x.id===window._gpSelecionado);
   if(!f){el.innerHTML='<div class="panel"><p class="hint" style="padding:20px">Escolhe uma pessoa na lista ao lado.</p></div>';return;}
   const perms=migrarPermissoesAntigas(f);
   const ehAdminNato=normalizaNome(f.nome).includes("VITOR")&&normalizaNome(f.nome).includes("MARTINS");
   const linhaSecao=s=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:11px 0;border-bottom:1px solid #eef0ec"><b style="font-size:14px">${esc(s.nome)}</b><select onchange="mudarPermissao('${f.id}','${s.chave}',this.value)" style="min-width:150px;padding:7px;font-size:13.5px">${NIVEIS_PERMISSAO.map(n=>`<option value="${n}" ${perms[s.chave]===n?"selected":""}>${n==='nenhum'?'Nenhum':n==='ver'?'Ver':'Ver e Salvar'}</option>`).join("")}</select></div>`;
   el.innerHTML=`<div class="panel" style="padding:24px">
    <h2 style="margin:0 0 4px;font-size:19px">${esc(f.nome)}</h2>
-   <p class="hint" style="margin-bottom:20px">${f._sede?`🏢 Controle Sede · CPF ${fmtCpf(f.cpf)} · <a href="#" onclick="sedeRemover('${f.id}');return false" style="color:var(--red)">remover acesso</a>`:esc(f.funcao||"—")+" · "+esc(f.cpf||"sem CPF cadastrado")}${ehAdminNato?' · <span class="tag t-green">reconhecido automaticamente como admin total</span>':''}</p>
+   <p class="hint" style="margin-bottom:20px">${esc(f.funcao||"—")} · ${esc(f.cpf||"sem CPF cadastrado")}${ehAdminNato?' · <span class="tag t-green">reconhecido automaticamente como admin total</span>':''}</p>
    ${SECOES_PERMISSAO.map(linhaSecao).join("")}
    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid #eef0ec;margin-top:6px"><div><b style="font-size:14.5px">Somente leitura (em tudo acima)</b><br><small style="color:var(--muted)">Vê o que tiver liberado nas telas de cima, mas nunca consegue salvar ou modificar nada</small></div><input type="checkbox" onchange="mudarFlagPermissao('${f.id}','perfilSoLeitura',this.checked)" ${f.perfilSoLeitura?"checked":""} style="width:22px;height:22px"></div>
-   <p class="hint" style="margin-top:14px">🔒 Fluig, Recrutamento e as telas marcadas como restritas são liberadas por pessoa em <b>Áreas restritas</b> (no topo da lista) — o Admin total não passa por cima delas.</p>
-   ${f._sede?"":`<div style="padding:14px 0;border-top:1px solid #eef0ec;margin-top:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:16px"><div><b style="font-size:14.5px">Aprovador de pedidos de compra</b><br><small style="color:var(--muted)">Pode aprovar pedidos (aparece na lista de "Aprovado por" com senha própria) e ganha o menu ✅ Aprovações, mesmo sem acesso à tela de Pedidos</small></div><input type="checkbox" onchange="mudarFlagPermissao('${f.id}','aprovadorPedidos',this.checked)" ${f.aprovadorPedidos===true||(f.aprovadorPedidos===undefined&&aprovadoresPedidos().some(a=>a.id===f.id))?"checked":""} style="width:22px;height:22px"></div>
+   <p class="hint" style="margin-top:14px">🔒 Fluig e Recrutamento não entram nessa lista — essas duas áreas só abrem com a senha mestra, direto na tela delas (não dependem de liberação por pessoa).</p>
+   <div style="padding:14px 0;border-top:1px solid #eef0ec;margin-top:6px"><div style="display:flex;justify-content:space-between;align-items:center;gap:16px"><div><b style="font-size:14.5px">Aprovador de pedidos de compra</b><br><small style="color:var(--muted)">Pode aprovar pedidos (aparece na lista de "Aprovado por" com senha própria) e ganha o menu ✅ Aprovações, mesmo sem acesso à tela de Pedidos</small></div><input type="checkbox" onchange="mudarFlagPermissao('${f.id}','aprovadorPedidos',this.checked)" ${f.aprovadorPedidos===true||(f.aprovadorPedidos===undefined&&aprovadoresPedidos().some(a=>a.id===f.id))?"checked":""} style="width:22px;height:22px"></div>
      ${(f.aprovadorPedidos===true||(f.aprovadorPedidos===undefined&&aprovadoresPedidos().some(a=>a.id===f.id)))?`<div class="fg" style="margin:10px 0 0"><label>Senha de aprovação desta pessoa</label><input type="text" value="${esc(senhaAprovacaoDe(f))}" placeholder="defina uma senha (só números, ex.: 4 dígitos)" onchange="salvarSenhaAprovacao('${f.id}',this.value)"></div>`:''}
-   </div>`}
+   </div>
    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;margin-top:6px"><div><b style="font-size:14.5px">Admin total</b><br><small style="color:var(--muted)">Acesso completo a tudo, sempre — igual o Vitor</small></div><input type="checkbox" onchange="mudarFlagPermissao('${f.id}','podeAutorizarPin',this.checked)" ${f.podeAutorizarPin?"checked":""} style="width:22px;height:22px"></div>
    </div>`;
 }
 function salvarSenhaAprovacao(fid,valor){
-  const f=pessoaPorId(fid);
+  const f=DB.func.find(x=>x.id===fid);
   f.senhaAprovacao=(valor||"").trim();
   if(f.aprovadorPedidos===undefined)f.aprovadorPedidos=true;
-  salvarPessoa(f);toast("Senha de aprovação salva.");
+  save("func");toast("Senha de aprovação salva.");
 }
 function mudarPermissao(fid,secaoChave,nivel){
-  const f=pessoaPorId(fid);
+  const f=DB.func.find(x=>x.id===fid);
   f.permissoes=migrarPermissoesAntigas(f);
   f.permissoes[secaoChave]=nivel;
-  salvarPessoa(f);toast("Permissão atualizada.");
+  save("func");toast("Permissão atualizada.");
 }
 function mudarFlagPermissao(fid,campo,valor){
-  const f=pessoaPorId(fid);
+  const f=DB.func.find(x=>x.id===fid);
   f[campo]=valor;
-  salvarPessoa(f);toast("Atualizado.");
+  save("func");toast("Atualizado.");
   renderDetalhePermissoes();
 }
 function abrirLoginUsuario(){
@@ -1074,7 +857,7 @@ function buscarPorCpfLogin(){
   const cpfDigitado=soDigitos($("#lg_cpf").value);
   if(!cpfDigitado){toast("Digite o CPF.");return;}
   const pad=x=>soDigitos(x).padStart(11,"0");
-  const f=DB.func.find(x=>ativo(x)&&x.cpf&&pad(x.cpf)===cpfDigitado.padStart(11,"0"))||acessosSede().find(x=>x.cpf&&pad(x.cpf)===cpfDigitado.padStart(11,"0"));
+  const f=DB.func.find(x=>ativo(x)&&x.cpf&&pad(x.cpf)===cpfDigitado.padStart(11,"0"));
   const wrap=$("#lg_pessoawrap");
   if(!f){
     const baseFora=DB.func.length===0||_tabelasFalharam.includes("func");
@@ -1093,7 +876,7 @@ function buscarPorCpfLogin(){
 }
 function entrarEmergencia(){
   const el=$("#lg_emerg");
-  if(!el||!ehSenhaMestra(el.value)){toast("Senha mestra incorreta.");return;}
+  if(!el||el.value!==SENHA_MESTRA){toast("Senha mestra incorreta.");return;}
   if(DB.func.length>0&&!_tabelasFalharam.includes("func")){toast("A lista de funcionários está disponível — identifique-se com o CPF.");return;}
   _usuarioLogadoId="__emergencia__";_usuarioLogadoNome="Administrador (emergência)";
   try{sessionStorage.setItem('obra_usuario',JSON.stringify({id:_usuarioLogadoId,nome:_usuarioLogadoNome}));}catch(e){}
@@ -1104,26 +887,20 @@ function pularIdentificacao(){
   closeModal();
 }
 function sairUsuario(){
-  _usuarioLogadoId="";_usuarioLogadoNome="";window._restritaOk={};_reembUnlocked=false;_recrutUnlocked=false;
+  _usuarioLogadoId="";_usuarioLogadoNome="";
   try{sessionStorage.removeItem('obra_usuario');}catch(e){}
   closeModal();buildNav();toast("Saiu.");
 }
 function usuarioLogadoPodeAutorizarPin(){
   if(!_usuarioLogadoId)return false;
   if(_usuarioLogadoId==="__emergencia__")return true;
-  const f=pessoaPorId(_usuarioLogadoId);
+  const f=DB.func.find(x=>x.id===_usuarioLogadoId);
   if(!f)return false;
   const nomeNorm=normalizaNome(f.nome);
   if(nomeNorm.includes("VITOR")&&nomeNorm.includes("MARTINS"))return true;
   return !!f.podeAutorizarPin;
 }
-function render(){migrarFluxoPedidos();if(CUR!=="permissoes"&&telaRestrita(CUR)){if(!podeVerRestrita(CUR)){CUR="inicio";toast("Você não tem acesso a essa área.");}else if(!AREAS_RESTRITAS_FIXAS.includes(CUR)&&!window._restritaOk[CUR]){main.innerHTML=telaSenhaMestra(esc(nomeTela(CUR)),"desbloquearRestrita_"+CUR);window["desbloquearRestrita_"+CUR]=()=>desbloquearRestrita(CUR);bannerNuvem();return;}}
-  {const ab=ABAS_RESTRINGIVEIS.find(a=>a.tela===CUR&&telaRestrita(a.id)&&a.ativa());
-   if(ab){const k=ab.id.replace(":","_");
-     if(!podeVerRestrita(ab.id)){ab.voltar();toast("Você não tem acesso a essa aba.");}
-     else if(!window._restritaOk[ab.id]){window["desbloquearRestrita_"+k]=()=>desbloquearRestrita(ab.id);window["voltarAba_"+k]=()=>{ab.voltar();render();};
-       main.innerHTML=telaSenhaMestra(esc(ab.nome),"desbloquearRestrita_"+k)+`<div style="text-align:center"><button class="btn btn-g" onclick="voltarAba_${k}()">← Voltar</button></div>`;bannerNuvem();return;}}}
-  ({inicio:vInicio,avisos:vAvisos,painel:vPainel,func:vFunc,frentes:vFrentes,aniversariantes:vAniversariantes,experiencia:vExperiencia,contratacao:vContratacao,ajustes:vAjustes,mov:vMov,mobilizacao:vMobilizacao,recrutamento:vRecrutamento,baixada:vBaixada,transportefds:vTransporteFds,valealimentacao:vValeAlimentacao,ponto:vPonto,escala:vEscala,reemb:vReemb,locais:vLocais,mapa:vMapa,veiculos:vVeiculos,abastecimento:vAbastecimento,painelCompras:vPainelCompras,lancamentos:vLancamentos,aprovacoes:vAprovacoes,pedidos:vPedidos,listasemana:vListaSemana,fornecedores:vFornecedores,contratos:vContratos,contasmensais:vContasMensais,custoscontratos:vCustosContratos,notasfiscais:vNotasFiscais,setores:vSetores,despesas:vDespesas,almoxarifado:vAlmoxarifado,almoxPedidos:vAlmoxPedidos,areas:vAreas,permissoes:vPermissoes}[CUR])();bannerNuvem();}
+function render(){migrarFluxoPedidos();({inicio:vInicio,avisos:vAvisos,painel:vPainel,func:vFunc,frentes:vFrentes,aniversariantes:vAniversariantes,experiencia:vExperiencia,contratacao:vContratacao,ajustes:vAjustes,mov:vMov,mobilizacao:vMobilizacao,recrutamento:vRecrutamento,baixada:vBaixada,transportefds:vTransporteFds,valealimentacao:vValeAlimentacao,ponto:vPonto,escala:vEscala,reemb:vReemb,locais:vLocais,mapa:vMapa,veiculos:vVeiculos,abastecimento:vAbastecimento,painelCompras:vPainelCompras,lancamentos:vLancamentos,aprovacoes:vAprovacoes,pedidos:vPedidos,listasemana:vListaSemana,fornecedores:vFornecedores,contratos:vContratos,contasmensais:vContasMensais,custoscontratos:vCustosContratos,notasfiscais:vNotasFiscais,setores:vSetores,despesas:vDespesas,almoxarifado:vAlmoxarifado,almoxPedidos:vAlmoxPedidos,areas:vAreas,permissoes:vPermissoes}[CUR])();bannerNuvem();}
 function vPainel(){const ativos=DB.func.filter(efetivoObra);const sedeAtivosP=DB.func.filter(sedeAtiva);const emHotel=DB.mov.filter(m=>!m.saida&&m.tipo==="Hotel").length;const emAloj=DB.mov.filter(m=>!m.saida&&m.tipo==="Alojamento").length;const totalP=ativos.length||1;const locaisCount=ativos.filter(f=>{const m=estadiaAtual(f.id);return !m||m.tipo==="Local";}).length;const alojadosCount=ativos.length-locaisCount;const pctLocal=((locaisCount/totalP)*100).toFixed(0);const pctAlojado=((alojadosCount/totalP)*100).toFixed(0);const modCount=ativos.filter(f=>f.classificacao==="MOD").length;const moiCount=ativos.filter(f=>f.classificacao==="MOI").length;const alerts=[];ativos.forEach(f=>{const s=saldoBaixada(f.id);if(s.saldo>=DB.cfg.alertaBaixada)alerts.push({c:"var(--amber)",b:f.nome+" — baixada disponível",s:s.saldo+" dias acumulados. Programar viagem."});else if(s.faltamDias!==null&&s.faltamDias<=DB.cfg.alertaAntecedenciaDias)alerts.push({c:"var(--steel)",b:f.nome+" — baixada se aproximando",s:"Faltam ~"+s.faltamDias+" dias corridos pra completar "+DB.cfg.alertaBaixada+" dias (hoje: "+s.saldo+")."});const ex=expStatus(f);if(ex.alerta)alerts.push({c:"var(--red)",b:f.nome+" — experiência vencendo",s:ex.txt+": faltam "+ex.rest+" dia(s) para decidir."});});ativos.filter(f=>{const m=estadiaAtual(f.id);return !m;}).forEach(f=>alerts.push({c:"var(--muted)",b:f.nome+" — sem hospedagem lançada",s:"Ativo, mas sem alojamento/hotel/local registrado."}));
   const duplicados=[];[...ativos,...sedeAtivosP].forEach(f=>{const abertas=DB.mov.filter(m=>m.func===f.id&&!m.saida&&(m.tipo==="Alojamento"||m.tipo==="Hotel"||m.tipo==="Local"));if(abertas.length>1)duplicados.push({f,abertas});});
   duplicados.forEach(({f,abertas})=>alerts.unshift({c:"var(--red)",b:"⚠ "+f.nome+" — "+abertas.length+" movimentações abertas ao mesmo tempo",s:"Tipos: "+abertas.map(m=>m.tipo+(m.local?" ("+localNome(m.local)+")":"")).join(", ")+". Isso pode estar inflando as contagens — feche as antigas em Movimentações."}));
@@ -2179,7 +1956,7 @@ function confirmarPermissaoArea(secaoChave,nomeArea){
   if(nivelPermissaoUsuario(secaoChave)==="salvar")return true;
   const pass=prompt((_usuarioLogadoNome||"Você")+" não tem permissão de salvar em \""+nomeArea+"\". Senha mestra pra liberar mesmo assim:");
   if(pass===null)return false;
-  if(!ehSenhaMestra(pass)){toast("Senha incorreta — ação cancelada.");return false;}
+  if(pass!==SENHA_MESTRA){toast("Senha incorreta — ação cancelada.");return false;}
   return true;
 }
 function marcarPresenca(fid,data){DB.faltas.push({id:uid(),func:fid,data,tipo:"Presença",motivo:""});save("faltas");renderChamada();toast("Presença registrada.");}
@@ -2433,7 +2210,6 @@ function reembFiltrados(){
   return list;
 }
 function vReemb(){
-  if(!podeVerRestrita("reemb")){main.innerHTML=`<div class="panel" style="max-width:380px;margin:60px auto;text-align:center;padding:30px 20px"><div style="font-size:34px">🔒</div><h2>Fluig</h2><p class="hint">Você não está na lista de quem pode ver esta área.</p></div>`;return;}
   if(!_reembUnlocked){main.innerHTML=telaSenhaMestra("Fluig — lançamentos","desbloquearReemb");return;}
   const lancadores=[...new Set(DB.reemb.map(r=>r.lancadoPor).filter(Boolean))].sort();
   const filtrando=_reembCrDe||_reembCrAte||_reembFiltroFunc||_reembFiltroDe||_reembFiltroAte||_reembFiltroTipo||_reembFiltroLancadoPor||_reembFiltroStatus||_reembFiltroFreq;
@@ -2478,7 +2254,7 @@ function exportFluigExcel(){
 }
 function desbloquearReemb(){
   const v=$("#area_restrita_senha").value;
-  if(ehSenhaMestra(v)){_reembUnlocked=true;render();}else{toast("Senha incorreta.");}
+  if(v===SENHA_MESTRA){_reembUnlocked=true;render();}else{toast("Senha incorreta.");}
 }
 function formaPagamentoTxt(r){
   if(r.formaPag==="Fluig")return `Fluig${r.fluigNumero?" nº "+esc(r.fluigNumero):""}${r.fluigLink?` · <a href="${esc(r.fluigLink)}" target="_blank" style="color:var(--steel)">abrir</a>`:""}`;
@@ -4175,7 +3951,7 @@ function pedFluxoHtml(){
 function pedAbasHtml(){
   const nUrg=DB.compras_pedidos.filter(p=>classeUrg(p)!=="normal"&&!pedidoEncerrado(p)).length;
   const b=(k,t,x)=>`<button class="btn ${_pedAba===k?'btn-a':'btn-g'}" onclick="_pedAba='${k}';render()">${t}${x||""}</button>`;
-  return `<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">${b("lista","📋 Pedidos")}${!podeVerRestrita("pedidos:urg")?"":b("urg","📊 Controle de pedidos",nUrg?` <span class="tag t-red">${nUrg}</span>`:"")}</div>`;
+  return `<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">${b("lista","📋 Pedidos")}${b("urg","📊 Controle de pedidos",nUrg?` <span class="tag t-red">${nUrg}</span>`:"")}</div>`;
 }
 function formCompraSemana(){
   const ap=DB.compras_pedidos.filter(p=>p.status==="Aprovado pelo engenheiro"&&!pedidoAntigo(p));
@@ -4588,7 +4364,8 @@ function imprimirPedidoOrcamento(id){
   }</tbody></table>
   <div class="contatos">
     <div><b>Vitor Martins</b>Supervisor Administrativo<br>Tel.: (31) 95324-5527</div>
-    <div><b>Arthur Ferreira</b>Engenheiro Preposto<br>Tel.: (37) 99918-7378</div>
+    <div><b>Murilo Meira</b>Engenheiro Preposto</div>
+    <div><b>Priscila e Vinícius</b>Administrativo (coparticipação)</div>
   </div>
   <p class="obs">Favor enviar orçamento com prazo de entrega e condições de pagamento. Sem compromisso de compra até aprovação formal.</p>
   </body></html>`;
@@ -4713,7 +4490,7 @@ function confirmarLiberarExcecao(id){
   if(!engId){toast("Selecione o engenheiro que está aprovando.");return;}
   const engF=DB.func.find(x=>x.id===engId);const eng=engF?engF.nome:"";
   const senha=$("#ex_senha").value;const esperada=engF?senhaAprovacaoDe(engF):"";
-  if(!esperada&&!ehSenhaMestra(senha)){toast(eng+" ainda não tem senha de aprovação — defina em ⚙ Gerenciar permissões.");return;}
+  if(!esperada&&(senha||"").trim()!==SENHA_MESTRA){toast(eng+" ainda não tem senha de aprovação — defina em ⚙ Gerenciar permissões.");return;}
   if(!senhaOk(senha,esperada)){toast("Senha incorreta para "+eng+".");return;}
   const p=DB.compras_pedidos.find(x=>x.id===id);
   p.excecaoLiberada=true;p.excecaoLiberadaData=iso(today());p.excecaoLiberadaObs=$("#ex_obs").value.trim();p.excecaoLiberadaPor=eng;
@@ -4797,7 +4574,7 @@ function confirmarAprovacaoEngenheiro(id){
   const eng=engF?engF.nome:"";
   const senha=$("#ap_senha").value;
   const esperada=engF?senhaAprovacaoDe(engF):"";
-  if(!esperada&&!ehSenhaMestra(senha)){toast(eng+" ainda não tem senha de aprovação — defina em ⚙ Gerenciar permissões.");return;}
+  if(!esperada&&(senha||"").trim()!==SENHA_MESTRA){toast(eng+" ainda não tem senha de aprovação — defina em ⚙ Gerenciar permissões.");return;}
   if(!senhaOk(senha,esperada)){toast("Senha incorreta para "+eng+".");return;}
   const p=DB.compras_pedidos.find(x=>x.id===id);
   p.status="Aprovado pelo engenheiro";p.aprovadoPor=eng;p.aprovadoData=iso(today());
@@ -7661,7 +7438,7 @@ function bpExportarExcel(){
 }
 /* ---- tela e eventos ---- */
 function bpAbasHtml(atual){
-  return `<div class="bp-abas"><button class="${atual==="banco"?"on":""}" onclick="_baixAba='banco';render()">Banco de baixada</button>${podeVerRestrita("baixada:plano")?`<button class="${atual==="plano"?"on":""}" onclick="_baixAba='plano';render()">🎄 Planejamento do recesso</button>`:""}${podeVerRestrita("baixada:ferias")?`<button class="${atual==='ferias'?"on":""}" onclick="_baixAba='ferias';render()">🏖 Férias</button>`:""}</div>`;
+  return `<div class="bp-abas"><button class="${atual==="banco"?"on":""}" onclick="_baixAba='banco';render()">Banco de baixada</button><button class="${atual==="plano"?"on":""}" onclick="_baixAba='plano';render()">🎄 Planejamento do recesso</button><button class="${atual==='ferias'?"on":""}" onclick="_baixAba='ferias';render()">🏖 Férias</button></div>`;
 }
 function bpMontarMain(){
   if(_baixAba==="ferias"){feMontarMain();return;}
@@ -8242,7 +8019,7 @@ let _ctEtapa="",_ctBusca="",_ctSoAlerta=false;
 function nfAbasHtml(){
   let nAl=0;try{nAl=ctLinhas().filter(x=>x.nivel!=="ok").length;}catch(e){}
   const b=(k,t,extra)=>`<button class="btn ${_nfAba===k?'btn-a':'btn-g'}" onclick="_nfAba='${k}';render()">${t}${extra||""}</button>`;
-  return `<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">${b("notas","🧾 Notas")}${!podeVerRestrita("notasfiscais:controle")?"":b("controle","📋 Controle: OC → nota → pagamento",nAl?` <span class="tag t-amber">${nAl}</span>`:"")}</div>`;
+  return `<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">${b("notas","🧾 Notas")}${b("controle","📋 Controle: OC → nota → pagamento",nAl?` <span class="tag t-amber">${nAl}</span>`:"")}</div>`;
 }
 function vControleOc(){
   const todas=ctLinhas(),q=normalizaNome(_ctBusca);
@@ -10186,7 +9963,6 @@ function diasEntreEtapas(hist,statusA,statusB){
 }
 let _recrutUnlocked=false;
 function vRecrutamento(){
-  if(!podeVerRestrita("recrutamento")){main.innerHTML=`<div class="panel" style="max-width:380px;margin:60px auto;text-align:center;padding:30px 20px"><div style="font-size:34px">🔒</div><h2>Recrutamento</h2><p class="hint">Você não está na lista de quem pode ver esta área.</p></div>`;return;}
   if(!_recrutUnlocked){
     main.innerHTML=telaSenhaMestra("Recrutamento","desbloquearRecrutamento");
     return;
@@ -10216,7 +9992,7 @@ function vRecrutamento(){
 }
 function desbloquearRecrutamento(){
   const v=$("#area_restrita_senha").value;
-  if(ehSenhaMestra(v)){_recrutUnlocked=true;render();}else{toast("Senha incorreta.");}
+  if(v===SENHA_MESTRA){_recrutUnlocked=true;render();}else{toast("Senha incorreta.");}
 }
 function renderCandidatosTbl(){
   let list=candidatosList();
@@ -10338,7 +10114,7 @@ function exportCandidatosExcel(){
 }
 
 _pendCarregar();load();if(!SUPA.url){seed();seedVeiculos();}buildNav();render();
-if(SUPA.url){authIniciar().then(async ok=>{if(ok){await loadFromSupabase();if(pendenciasNuvem()>0)reenviarPendencias();}});setInterval(()=>{if(AUTH)authGarantir();},60000);setInterval(tickAtualizacao,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)tickAtualizacao();});}
+if(SUPA.url){loadFromSupabase();setInterval(tickAtualizacao,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)tickAtualizacao();});}
 </script>
 </body>
 </html>
