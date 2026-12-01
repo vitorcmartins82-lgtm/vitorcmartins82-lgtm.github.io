@@ -933,7 +933,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-01.59";
+const APP_VERSAO="v2026-12-01.60";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -2041,6 +2041,38 @@ function confirmarImportacaoTransporteFds(){
   });
   save("func");window._itfPendente=null;closeModal();render();toast(resultados.length+" funcionário(s) atualizado(s) com dados de transporte.");
 }
+const BX_MOV_APROVACAO_DESDE="2026-11-01";
+function bxPendentesMov(){
+  const hj=iso(today());
+  return (DB.mov||[]).filter(m=>m&&m.tipo==="Baixada"&&m.func&&m.entrada&&String(m.entrada)>=BX_MOV_APROVACAO_DESDE&&!m.baixadaAprovacao)
+    .filter(m=>{const ini=String(m.entrada),fim=String(m.saida||hj);
+      return !(DB.baixadas||[]).some(b=>b&&b.func===m.func&&(b.movId===m.id||(b.dataInicio&&String(b.dataInicio)<=fim&&String(b.dataFim||b.dataInicio)>=ini)));})
+    .filter(m=>DB.func.some(f=>f.id===m.func))
+    .sort((a,b)=>String(a.entrada).localeCompare(String(b.entrada)));
+}
+function bxDiasFora(m){const a=pd(m.entrada),b=m.saida?pd(m.saida):today();return(a&&b&&b>=a)?diasEntre(a,b)+1:0;}
+function bxPendentesMovHtml(){
+  const l=bxPendentesMov();if(!l.length)return"";
+  return `<div class="panel" style="border:1px solid #f0d9a8;background:#fffaf0;margin-bottom:16px"><h2><span class="t">⏳ Baixadas lançadas em Movimentações — aguardando aprovação <span class="tag t-amber">${l.length}</span></span></h2>
+   <p class="hint" style="margin:0 0 10px">Essas baixadas foram lançadas em Movimentações e ainda <b>não descontaram do saldo</b>. Confira quantos dias são de baixada e aprove. Enquanto não aprovar, a pessoa não aparece em "Próximas a tirar".</p>
+   <div class="tblwrap"><table class="tbl"><thead><tr><th>Nome</th><th>Período fora</th><th>Dias fora</th><th>Saldo atual</th><th>Dias a descontar</th><th></th></tr></thead><tbody>${l.map(m=>{const f=DB.func.find(x=>x.id===m.func)||{};const df=bxDiasFora(m);const s=saldoBaixada(m.func);
+     return `<tr><td><b>${esc(f.nome||"—")}</b><br><small style="color:var(--muted)">${esc(f.funcao||"")}</small></td><td>${fmt(m.entrada)} a ${m.saida?fmt(m.saida):'<span class="tag t-amber">ainda fora</span>'}</td><td class="num">${df}</td><td class="num">${s.saldo}d</td><td><input type="number" min="0" step="0.5" id="bxap_${m.id}" value="${df}" style="width:80px"></td><td style="white-space:nowrap"><button class="btn btn-a btn-sm" onclick="aprovarBaixadaMov('${m.id}')">✔ Aprovar</button> <button class="btn btn-g btn-sm" onclick="naoDescontarBaixadaMov('${m.id}')">Não descontar</button></td></tr>`;}).join("")}</tbody></table></div></div>`;
+}
+function aprovarBaixadaMov(movId){
+  const m=(DB.mov||[]).find(x=>x.id===movId);if(!m)return;
+  const el=$("#bxap_"+movId);const dias=el?+String(el.value).replace(",","."):NaN;
+  if(!(dias>=0)){toast("Informe quantos dias descontar.");return;}
+  const f=DB.func.find(x=>x.id===m.func)||{};
+  if(!confirm(`Aprovar baixada de ${f.nome||""}: descontar ${dias} dia(s) do saldo?`))return;
+  DB.baixadas.push({id:uid(),func:m.func,dataInicio:m.entrada,dataFim:m.saida||"",dias,movId:m.id,obs:"Aprovada a partir de Movimentações"+(_usuarioLogadoNome?" por "+_usuarioLogadoNome:"")+" em "+fmt(iso(today()))});
+  save("baixadas");render();toast("Baixada aprovada — saldo descontado.");
+}
+function naoDescontarBaixadaMov(movId){
+  const m=(DB.mov||[]).find(x=>x.id===movId);if(!m)return;
+  if(!confirm("Marcar como 'não descontar'? Ela sai da lista e o saldo não muda."))return;
+  m.baixadaAprovacao="Não descontar";m.baixadaAprovacaoEm=iso(today());if(_usuarioLogadoNome)m.baixadaAprovacaoPor=_usuarioLogadoNome;
+  save("mov");render();toast("Ok — não vai descontar.");
+}
 function vBaixada(){
  if(_baixAba==="plano"){vPlanoBaixada();return;}
  if(_baixAba==="ferias"){vFerias();return;}
@@ -2060,9 +2092,10 @@ function vBaixada(){
      <div class="stat"><div class="n">${locais}</div><div class="l">Locais (${pctLocal}%)</div></div>
      <div class="stat green"><div class="n">${alojados}</div><div class="l">Alojados/Hotel (${pctAlojado}%)</div></div>
    </div>
+   ${bxPendentesMovHtml()}
    <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
      <div class="panel"><h2><span class="t">📋 Últimas 5 baixadas tiradas</span></h2><div class="tblwrap">${(()=>{const _hj=iso(today());const ultimas=DB.baixadas.filter(b=>b&&b.dataInicio&&String(b.dataInicio)<=_hj).sort((a,b)=>(b.dataInicio||"").localeCompare(a.dataInicio||"")).slice(0,5);return ultimas.length?`<table class="tbl"><thead><tr><th>Nome</th><th>Função</th><th>Início</th></tr></thead><tbody>${ultimas.map(b=>{const f=DB.func.find(x=>x.id===b.func);return `<tr><td><b>${esc(f?f.nome:"—")}</b></td><td><small style="color:var(--muted)">${esc(f?f.funcao||"—":"—")}</small></td><td>${fmt(b.dataInicio)}</td></tr>`;}).join("")}</tbody></table>`:`<div class="empty"><p>Nenhuma baixada registrada ainda.</p></div>`;})()}</div></div>
-     <div class="panel"><h2><span class="t">⏭ Próximas 5 a tirar</span></h2><div class="tblwrap">${(()=>{const _hj2=iso(today());const _foraAgora=fid=>DB.baixadas.some(b=>b&&b.func===fid&&b.dataInicio&&String(b.dataInicio)<=_hj2&&String(b.dataFim||b.dataInicio)>=_hj2)||DB.mov.some(m=>m&&m.func===fid&&m.tipo==="Baixada"&&m.entrada&&String(m.entrada)<=_hj2&&(!m.saida||String(m.saida)>=_hj2));const proximos=ativos.filter(({f,s})=>!s.semAcumulo&&!s.manual&&!s.emCarencia&&s.saldo>=DB.cfg.alertaBaixada&&!_foraAgora(f.id)).sort((a,b)=>b.s.saldo-a.s.saldo).slice(0,5);return proximos.length?`<table class="tbl"><thead><tr><th>Nome</th><th>Função</th><th>Saldo</th></tr></thead><tbody>${proximos.map(({f,s})=>`<tr><td><b>${esc(f.nome)}</b></td><td><small style="color:var(--muted)">${esc(f.funcao||"—")}</small></td><td class="num"><b>${s.saldo}d</b></td></tr>`).join("")}</tbody></table>`:`<div class="empty"><p>Ninguém disponível pra tirar baixada agora.</p></div>`;})()}</div></div>
+     <div class="panel"><h2><span class="t">⏭ Próximas 5 a tirar</span></h2><div class="tblwrap">${(()=>{const _hj2=iso(today());const _foraAgora=fid=>DB.baixadas.some(b=>b&&b.func===fid&&b.dataInicio&&String(b.dataInicio)<=_hj2&&String(b.dataFim||b.dataInicio)>=_hj2)||DB.mov.some(m=>m&&m.func===fid&&m.tipo==="Baixada"&&m.entrada&&String(m.entrada)<=_hj2&&(!m.saida||String(m.saida)>=_hj2));const _pendMov=new Set(bxPendentesMov().map(m=>m.func));const proximos=ativos.filter(({f,s})=>!_pendMov.has(f.id)&&!s.semAcumulo&&!s.manual&&!s.emCarencia&&s.saldo>=DB.cfg.alertaBaixada&&!_foraAgora(f.id)).sort((a,b)=>b.s.saldo-a.s.saldo).slice(0,5);return proximos.length?`<table class="tbl"><thead><tr><th>Nome</th><th>Função</th><th>Saldo</th></tr></thead><tbody>${proximos.map(({f,s})=>`<tr><td><b>${esc(f.nome)}</b></td><td><small style="color:var(--muted)">${esc(f.funcao||"—")}</small></td><td class="num"><b>${s.saldo}d</b></td></tr>`).join("")}</tbody></table>`:`<div class="empty"><p>Ninguém disponível pra tirar baixada agora.</p></div>`;})()}</div></div>
    </div>
    <div class="toolbar"><input type="search" id="baix_busca" placeholder="Buscar por nome..." value="${esc(_baixBusca)}" oninput="_baixBusca=this.value;render()"><select id="baix_ordem" onchange="_baixOrdem=this.value;render()"><option value="saldo" ${_baixOrdem==="saldo"?"selected":""}>Saldo (maior primeiro)</option><option value="nome" ${_baixOrdem==="nome"?"selected":""}>Nome (A-Z)</option></select></div>
    <div class="panel"><div class="tblwrap">${ativos.length?`<table class="tbl"><thead><tr><th>Funcionário</th><th>Onde está</th><th>Dias contados</th><th>Bruto</th><th>Faltas</th><th>Usados</th><th>Saldo</th><th>Previsão</th><th></th></tr></thead><tbody>${ativos.map(({f,s})=>{const m=estadiaAtual(f.id);const ondeTag=m?`<span class="tag ${tagTipoMov(m.tipo)}">${m.tipo}</span>`:'<span class="tag t-grey">Local</span>';const saldoCel=s.semAcumulo?`<b style="font-size:16px;color:var(--muted)">0</b> <span class="tag t-grey">${f.direitoBaixada==="Não"?"sem direito":s.afastadoAgora?"afastado":s.localAgora?"é local":esc(f.regimeFolga)}</span>`:(!s.manual&&s.emCarencia)?`<b style="font-size:16px;color:var(--amber-d)">${s.saldoParcial}</b> <span class="tag t-amber">parcial</span><br><small style="color:var(--muted)">completa em ${fmt(s.dataLiberacao)} (${s.diasParaLiberar}d)</small>`:`<b style="font-size:16px">${s.saldo}</b><div class="minibar"><i style="width:${Math.min(100,s.saldo/DB.cfg.alertaBaixada*100)}%"></i></div>`;return `<tr><td><b>${esc(f.nome)}</b>${f.regimeFolga&&f.regimeFolga!=="Não"?` <span class="tag t-steel">${esc(f.regimeFolga)}</span>`:""}${f.direitoBaixada==="Não"?' <span class="tag t-red">sem direito</span>':""}</td><td>${ondeTag}</td><td class="num">${s.hosp}</td><td class="num">${s.bruto}</td><td class="num">${s.descFaltas}</td><td class="num">${s.usadas}</td><td class="num">${saldoCel}</td><td>${s.semAcumulo?'<small class="hint">'+(f.direitoBaixada==="Não"?"sem direito a baixada":s.afastadoAgora?"afastado — não acumula":s.localAgora?"é local — não acumula":"já vai pra casa — não acumula")+'</small>':s.manual?'<small class="hint">saldo manual</small>':s.emCarencia?`<small style="color:var(--muted)">completa 60d em ${fmt(s.dataLiberacao)}</small>`:s.faltamDias===0?'<span class="tag t-green">disponível</span>':`<small style="color:var(--muted)">faltam ~${s.faltamDias}d</small>`}</td><td><button class="btn ${s.saldo>0?'btn-a':'btn-g'} btn-sm" onclick="formBaixada('${f.id}')">${s.saldo>0?'Registrar período':'Agendar período'}</button></td></tr>`;}).join("")}</tbody></table>`:`<div class="empty"><div class="big">↩</div><p>Nenhum funcionário encontrado.</p></div>`}</div></div><div class="panel"><h2><span class="t">Períodos registrados</span></h2><div class="tblwrap">${DB.baixadas.length?`<table class="tbl"><thead><tr><th>Funcionário</th><th>Início</th><th>Fim</th><th>Dias</th><th>Obs</th><th></th></tr></thead><tbody>${DB.baixadas.slice().sort((a,b)=>a.dataInicio<b.dataInicio?1:-1).map(b=>`<tr><td>${esc(funcNome(b.func))}</td><td>${fmt(b.dataInicio)}</td><td>${b.dataFim?fmt(b.dataFim):"—"}</td><td class="num">${b.dias}</td><td>${esc(b.obs||"—")}</td><td><button class="btn btn-g btn-sm" onclick="delBaixada('${b.id}')">Excluir</button></td></tr>`).join("")}</tbody></table>`:`<div class="empty"><p>Nenhum período registrado.</p></div>`}</div></div>`;
