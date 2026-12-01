@@ -933,7 +933,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-01.60";
+const APP_VERSAO="v2026-12-01.61";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -9745,7 +9745,7 @@ function movimentosFornecedor(nome){
     const ped=n.pedido?DB.compras_pedidos.find(p=>p.id===n.pedido):null;
     const oc=(ped&&n.ordemCompraId)?(ped.ordensCompra||[]).find(o=>o.id===n.ordemCompraId):null;
     const ct=n.contrato?DB.compras_contratos.find(c=>c.id===n.contrato):null;
-    mov.push({data:n.dataEmissao||"",origem:"Nota fiscal",doc:"NF "+(n.numero||"—"),pedido:ped?resumoItensPedido(ped):"",pedidoData:ped?ped.data:"",oc:oc?(oc.numero||""):"",contrato:ct?ct.numero:"",valor:+n.valor||0,conta:true,obs:""});
+    mov.push({data:n.registradaEm||n.dataEmissao||"",origem:"Nota fiscal",doc:"NF "+(n.numero||"—"),nf:n.numero||"",emissao:n.dataEmissao||"",vencimento:n.dataPrevista||"",fluig:n.fluigPagamentoNumero||n.numeroFluig||"",fluigLink:n.fluigPagamentoLink||n.linkFluig||"",pedido:ped?resumoItensPedido(ped):"",pedidoData:ped?ped.data:"",oc:oc?(oc.numero||""):(n.ocNumero||""),contrato:ct?ct.numero:"",valor:+n.valor||0,conta:true,obs:""});
   });
   DB.compras_despesas.forEach(d=>{
     if(normalizaNome(d.fornecedor||"")!==alvo)return;
@@ -9763,7 +9763,7 @@ function movimentosFornecedor(nome){
         let conta=lanc,obs="";
         if(!lanc)obs="valor previsto (ainda não lançado)";
         else if(notaCobre(c,v,m.mesReferencia,true)){conta=false;obs="já contado pela nota fiscal ligada a este contrato";}
-        mov.push({data:m.dataLancamento||(m.mesReferencia?m.mesReferencia+"-01":""),origem:"Contrato (medição)",doc:"Medição "+mesLabel(m.mesReferencia)+(m.numeroNota?" — NF/Fatura "+m.numeroNota:""),pedido:"",pedidoData:"",oc:"",contrato:c.numero,valor:v,conta,obs});
+        mov.push({data:m.dataLancamento||(m.mesReferencia?m.mesReferencia+"-01":""),origem:"Contrato (medição)",doc:"Medição "+mesLabel(m.mesReferencia),nf:m.numeroNota||"",vencimento:m.dataVencimento||"",fluig:m.numeroFluig||"",fluigLink:m.linkFluig||"",pedido:"",pedidoData:"",oc:"",contrato:c.numero,valor:v,conta,obs});
       });
     }
     (c.custosExtras||[]).forEach(ce=>{
@@ -9774,7 +9774,7 @@ function movimentosFornecedor(nome){
         let conta=lanc,obs="";
         if(!lanc)obs="valor previsto (ainda não lançado)";
         else if(notaCobre(c,v,l.mesReferencia,false)){conta=false;obs="já contado pela nota fiscal ligada a este contrato";}
-        mov.push({data:l.dia||(l.mesReferencia?l.mesReferencia+"-01":""),origem:"Contrato ("+ce.tipo+")",doc:ce.tipo+" "+mesLabel(l.mesReferencia)+(l.nota?" — NF/Fatura "+l.nota:""),pedido:"",pedidoData:"",oc:"",contrato:c.numero,valor:v,conta,obs});
+        mov.push({data:l.dia||(l.mesReferencia?l.mesReferencia+"-01":""),origem:"Contrato ("+ce.tipo+")",doc:ce.tipo+" "+mesLabel(l.mesReferencia),nf:l.nota||"",vencimento:l.vencimento||"",fluig:l.fluig||"",fluigLink:l.fluigLink||"",pedido:"",pedidoData:"",oc:"",contrato:c.numero,valor:v,conta,obs});
       });
     });
   });
@@ -9932,14 +9932,15 @@ function renderGastosFornecedor(){
   const total=m.filter(x=>x.conta).reduce((s,x)=>s+x.valor,0);
   const brlc=v=>"R$ "+(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2});
   el.innerHTML=`<p style="margin:0 0 10px"><b style="font-size:18px">${brlc(total)}</b> <span class="hint">no filtro · ${m.filter(x=>x.conta).length} lançamento(s) somado(s)</span></p>`+
-   (m.length?`<div class="tblwrap" style="max-height:50vh;overflow:auto"><table class="tbl" style="font-size:12.5px"><thead><tr><th>Data</th><th>Origem</th><th>Documento</th><th>Nº OC</th><th>Pedido</th><th>Contrato</th><th>Valor</th></tr></thead><tbody>${
-     m.map(x=>`<tr style="${x.conta?'':'opacity:.55'}"><td>${x.data?fmt(x.data):"—"}</td><td><span class="tag t-grey">${esc(x.origem)}</span></td><td>${esc(x.doc)}${x.obs?`<br><small style="color:var(--muted)">${esc(x.obs)}</small>`:''}</td><td>${esc(x.oc||"—")}</td><td><small>${x.pedido?esc(x.pedido):"—"}${x.pedidoData?`<br>pedido de ${fmt(x.pedidoData)}`:''}</small></td><td>${esc(x.contrato||"—")}</td><td class="num">${brlc(x.valor)}</td></tr>`).join("")
+   (m.length?`<div class="tblwrap" style="max-height:50vh;overflow:auto"><table class="tbl" style="font-size:12.5px"><thead><tr><th>Lançamento</th><th>Origem</th><th>NF / Fatura</th><th>Vencimento</th><th>Fluig</th><th>Nº OC</th><th>Contrato</th><th>Valor</th></tr></thead><tbody>${
+     m.map(x=>{const _lk=x.fluigLink?(/^https?:\/\//i.test(x.fluigLink)?x.fluigLink:"https://"+x.fluigLink):"";const _venc=x.vencimento&&x.conta&&x.vencimento<iso(today());
+       return `<tr style="${x.conta?'':'opacity:.55'}"><td>${x.data?fmt(x.data):"—"}</td><td><span class="tag t-grey">${esc(x.origem)}</span></td><td><b>${esc(x.nf||"—")}</b><br><small style="color:var(--muted)">${esc(x.origem==="Nota fiscal"?(x.emissao?"emissão "+fmt(x.emissao):""):x.doc)}${x.pedido?" · "+esc(x.pedido):""}${x.obs?" · "+esc(x.obs):""}</small></td><td>${x.vencimento?`<span style="${_venc?'color:var(--red);font-weight:600':''}">${fmt(x.vencimento)}</span>`:"—"}</td><td>${_lk?`<a href="${esc(_lk)}" target="_blank" rel="noopener" style="color:var(--steel);font-weight:600">${esc(x.fluig||"abrir")} ↗</a>`:(x.fluig?esc(x.fluig):'<span class="tag t-amber">sem Fluig</span>')}</td><td>${esc(x.oc||"—")}</td><td>${esc(x.contrato||"—")}</td><td class="num">${brlc(x.valor)}</td></tr>`;}).join("")
    }</tbody></table></div>`:`<div class="empty"><p>Nenhum gasto encontrado nesse filtro.</p></div>`);
 }
 function exportGastosFornecedor(){
   if(typeof XLSX==="undefined"){toast("Excel indisponível offline.");return;}
   const m=gastosFornecedorFiltrados();
-  const linhas=m.map(x=>({Data:x.data?fmt(x.data):"",Origem:x.origem,Documento:x.doc,"Nº OC":x.oc,Pedido:x.pedido,"Data do pedido":x.pedidoData?fmt(x.pedidoData):"",Contrato:x.contrato,Valor:x.valor,"Soma no total":x.conta?"Sim":"Não",Observação:x.obs}));
+  const linhas=m.map(x=>({"Data lançamento":x.data?fmt(x.data):"",Origem:x.origem,"NF / Fatura":x.nf||"",Vencimento:x.vencimento?fmt(x.vencimento):"","Fluig nº":x.fluig||"","Fluig link":x.fluigLink||"",Documento:x.doc,"Nº OC":x.oc,Pedido:x.pedido,"Data do pedido":x.pedidoData?fmt(x.pedidoData):"",Contrato:x.contrato,Valor:x.valor,"Soma no total":x.conta?"Sim":"Não",Observação:x.obs}));
   linhas.push({Documento:"TOTAL",Valor:m.filter(x=>x.conta).reduce((s,x)=>s+x.valor,0)});
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(linhas),"Gastos");
@@ -9961,7 +9962,7 @@ function exportGastosFornecedores(){
     const soma=pre=>m.filter(x=>x.conta&&x.origem.startsWith(pre)).reduce((s,x)=>s+x.valor,0);
     const nf=soma("Nota"),dp=soma("Despesa"),ct=soma("Contrato");
     resumo.push({Fornecedor:f.nome,Categoria:f.cat,"Notas fiscais":nf,Despesas:dp,Contratos:ct,Total:nf+dp+ct});
-    m.forEach(x=>detalhe.push({Fornecedor:f.nome,Data:x.data?fmt(x.data):"",Origem:x.origem,Documento:x.doc,"Nº OC":x.oc,Pedido:x.pedido,Contrato:x.contrato,Valor:x.valor,"Soma no total":x.conta?"Sim":"Não",Observação:x.obs}));
+    m.forEach(x=>detalhe.push({Fornecedor:f.nome,"Data lançamento":x.data?fmt(x.data):"",Origem:x.origem,"NF / Fatura":x.nf||"",Vencimento:x.vencimento?fmt(x.vencimento):"","Fluig nº":x.fluig||"","Fluig link":x.fluigLink||"",Documento:x.doc,"Nº OC":x.oc,Pedido:x.pedido,Contrato:x.contrato,Valor:x.valor,"Soma no total":x.conta?"Sim":"Não",Observação:x.obs}));
   });
   resumo.sort((a,b)=>b.Total-a.Total);
   const wb=XLSX.utils.book_new();
