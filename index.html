@@ -933,7 +933,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-01.61";
+const APP_VERSAO="v2026-12-02.62";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -8510,22 +8510,140 @@ function linhasLancamentos(){
 }
 let _lcFiltroStage="",_lcFiltroOrigem="",_lcFiltroForn="",_lcSoVencendo=false;
 const ESTAGIOS_LANCAMENTO=["OC ainda não gerada","Sem nota","Nota lançada, aguardando envio","Enviada p/ pagamento","Paga"];
+/* ===== Painel de Lançamentos — controle do ERP (contas a pagar/receber) a partir de nov/2026 ===== */
+const ERP_INICIO="2026-11-01";
+let ERP={atualizadoEm:"",arquivo:"",linhas:[],historico:[]};let _erpCarregado=false,_erpCarregando=false,_erpUltimaImport=null;
+let _erpF={periodo:"semana",tipo:"P",sit:"",busca:"",mes:"",central:"",de:"",ate:""};
+function erpLocalSalvar(){try{localStorage.setItem("obra:erp",JSON.stringify(ERP));}catch(e){}}
+async function erpCarregar(forcar){
+  if(_erpCarregando||(_erpCarregado&&!forcar))return;_erpCarregando=true;
+  try{const raw=localStorage.getItem("obra:erp");if(raw&&!ERP.linhas.length)ERP=JSON.parse(raw);}catch(e){}
+  if(SUPA.url&&AUTH){try{const r=await fetch(`${SUPA.url}/rest/v1/cfg?select=data&id=eq.erp`,{headers:supaHeaders()});if(r.ok){const rows=await r.json();if(rows&&rows[0]&&rows[0].data&&Array.isArray(rows[0].data.linhas)){ERP=rows[0].data;erpLocalSalvar();}}}catch(e){console.error("ERP: falha ao ler da nuvem",e);}}
+  _erpCarregado=true;_erpCarregando=false;if(CUR==="lancamentos")render();
+}
+async function erpSalvarNuvem(){
+  erpLocalSalvar();
+  if(!SUPA.url||!AUTH){toast("Salvo só neste navegador (sem conexão com a nuvem).");return false;}
+  try{const r=await fetch(`${SUPA.url}/rest/v1/cfg`,{method:"POST",headers:supaHeaders({"Prefer":"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify({id:"erp",data:ERP})});
+    if(!r.ok){toast("⚠ Não consegui salvar na nuvem ("+r.status+"). Ficou salvo neste navegador.");return false;}return true;}
+  catch(e){toast("⚠ Sem conexão com a nuvem. Ficou salvo neste navegador.");return false;}
+}
+function erpCsvParse(txt){
+  const rows=[];let row=[],cell="",q=false;
+  for(let i=0;i<txt.length;i++){const ch=txt[i];
+    if(q){if(ch==='"'){if(txt[i+1]==='"'){cell+='"';i++;}else q=false;}else cell+=ch;continue;}
+    if(ch==='"')q=true;else if(ch===";"){row.push(cell);cell="";}
+    else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&txt[i+1]==="\n")i++;row.push(cell);rows.push(row);row=[];cell="";}
+    else cell+=ch;}
+  if(cell!==""||row.length){row.push(cell);rows.push(row);}
+  return rows.filter(r=>r.some(c=>String(c).trim()!==""));
+}
+function erpNum(s){s=String(s||"").trim();if(!s)return 0;return parseFloat(s.replace(/\./g,"").replace(",","."))||0;}
+function erpData(s){const m=String(s||"").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})/);return m?`${m[3]}-${m[2]}-${m[1]}`:"";}
+function erpDoc(h){const m=String(h||"").match(/(?:NF|FATURA DE LOCA\S*|FATURA|DOC|ND|RECIBO)\s*[:"]?\s*0*(\d+)/i);return m?m[1]:"";}
+function erpTokens(s){const stop=new Set(["LTDA","SA","S","A","ME","EPP","DE","DA","DO","E","EIRELI","MATRIZ","FILIAL","LT","COMERCIO"]);return normalizaNome(s).replace(/[^A-Z0-9 ]/g," ").split(/\s+/).filter(t=>t&&t.length>=3&&!stop.has(t)&&!/^\d+$/.test(t));}
+function erpIndiceCentral(){
+  const idx=[];const add=(nota,forn,fluig,tipo)=>{const ds=String(nota||"").replace(/\./g,"").match(/\d+/g)||[];const j=ds.join("").replace(/^0+/,"");const docs=new Set(ds.map(d=>d.replace(/^0+/,"")).filter(Boolean));if(j)docs.add(j);if(docs.size)idx.push({docs,tok:erpTokens(forn),fluig:fluig||"",tipo});};
+  (DB.compras_notas||[]).forEach(n=>add(n.numero,n.fornecedor,n.numeroFluig,"Nota fiscal"));
+  (DB.compras_contratos||[]).forEach(c=>{(c.medicoes||[]).forEach(m=>add(m.numeroNota,c.fornecedor,m.numeroFluig,"Medição "+(c.numero||"")));(c.custosExtras||[]).forEach(ce=>(ce.lancamentos||[]).forEach(l=>add(l.nota,ce.fornecedor||c.fornecedor,l.fluig,"Conta mensal "+(c.numero||""))));});
+  return idx;
+}
+function erpAchaCentral(l,idx){
+  if(!l.d)return null;const tok=erpTokens(l.f);
+  for(const it of idx){if(!(it.docs.has(l.d)||[...it.docs].some(d=>d.length>=3&&l.d.startsWith(d)&&l.d.length-d.length<=4)))continue;if(it.tok.some(t=>tok.includes(t)))return it;}
+  return null;
+}
+async function erpImportar(input){
+  const file=input.files&&input.files[0];input.value="";if(!file)return;
+  const txt=await new Promise((ok,err)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=err;fr.readAsText(file,"ISO-8859-1");});
+  const rows=erpCsvParse(txt);if(rows.length<2){toast("Arquivo vazio ou em formato inesperado.");return;}
+  const H=rows[0].map(h=>h.trim());const col=n=>H.indexOf(n);
+  const need=["Ref. Lançamento","Nome Fantasia","Valor Original","Data de Vencimento","Data de Baixa","Histórico","Imagem - Natureza","Número do Documento","Data de Emissão","Valor Baixado"];
+  const falta=need.filter(n=>col(n)<0);if(falta.length){toast("Esse não parece o relatório do ERP. Faltam colunas: "+falta.join(", "));return;}
+  const g=(r,n)=>r[col(n)]||"";const hoje=iso(today());
+  const novos=[];rows.slice(1).forEach(r=>{const ref=g(r,"Ref. Lançamento").trim();if(!ref)return;
+    const venc=erpData(g(r,"Data de Vencimento")),b=erpData(g(r,"Data de Baixa"));
+    if(!(venc>=ERP_INICIO||b>=ERP_INICIO))return;
+    const h=g(r,"Histórico").replace(/\s+/g," ").trim();
+    novos.push({r:ref,n:g(r,"Imagem - Natureza").trim()==="1"?"R":"P",f:g(r,"Nome Fantasia").trim(),d:erpDoc(h)||String(g(r,"Número do Documento")).replace(/^0+/,""),num:g(r,"Número do Documento").trim(),v:erpNum(g(r,"Valor Original")),e:erpData(g(r,"Data de Emissão")),venc,b,vb:erpNum(g(r,"Valor Baixado")),h:h.slice(0,160)});});
+  const antes=new Map(ERP.linhas.map(l=>[l.r,l]));const vistos=new Set();let nNovos=0,nBaixas=0,nAlt=0;const baixasNovas=[];
+  const final=novos.map(l=>{vistos.add(l.r);const o=antes.get(l.r);
+    if(!o){nNovos++;l.s=hoje;l.c="";return l;}
+    l.s=o.s||hoje;l.c=o.c||"";if(l.b&&!o.b){l.c=hoje;nBaixas++;baixasNovas.push(l);}else if(!l.b)l.c="";
+    if(o.v!==l.v||o.venc!==l.venc)nAlt++;return l;});
+  let nSumiu=0;ERP.linhas.forEach(o=>{if(!vistos.has(o.r)&&!o.b){final.push(Object.assign({},o,{x:hoje}));nSumiu++;}else if(!vistos.has(o.r)&&o.b){final.push(o);}});
+  ERP.linhas=final.sort((a,b)=>(a.venc||"").localeCompare(b.venc||""));ERP.atualizadoEm=hoje;ERP.arquivo=file.name;
+  ERP.historico=(ERP.historico||[]).concat([{dia:hoje,quem:(typeof nomeUsuarioLogado==="function"?nomeUsuarioLogado():""),arquivo:file.name,linhas:final.length,novos:nNovos,baixas:nBaixas,alterados:nAlt,sumiram:nSumiu}]).slice(-60);
+  _erpUltimaImport={novos:nNovos,baixas:nBaixas,alterados:nAlt,sumiram:nSumiu,baixasNovas};
+  const ok=await erpSalvarNuvem();render();
+  toast(`Relatório importado${ok?" e salvo na nuvem":""}: ${nNovos} novo(s), ${nBaixas} baixa(s) nova(s), ${nAlt} alterado(s).`);
+}
+function erpSit(l){if(l.b)return"Baixado";if(l.venc&&l.venc<iso(today()))return"Vencido";return"Em aberto";}
+function erpPeriodo(p){const t=today();const dow=(t.getDay()+6)%7;const seg=new Date(t);seg.setDate(t.getDate()-dow);const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
+  if(p==="semana")return[iso(seg),iso(add(seg,6))];if(p==="proxsemana")return[iso(add(seg,7)),iso(add(seg,13))];
+  if(p==="mes")return[iso(new Date(t.getFullYear(),t.getMonth(),1)),iso(new Date(t.getFullYear(),t.getMonth()+1,0))];
+  if(p==="mesant")return[iso(new Date(t.getFullYear(),t.getMonth()-1,1)),iso(new Date(t.getFullYear(),t.getMonth(),0))];
+  if(p==="30d")return[iso(t),iso(add(t,30))];return["",""];}
+const ERP_PERIODOS=[["semana","Esta semana"],["proxsemana","Próxima semana"],["30d","Próximos 30 dias"],["mes","Este mês"],["mesant","Mês anterior"],["vencidos","Vencidos"],["todos","Tudo desde nov/26"]];
+function erpLinhasFiltradas(){
+  const idx=erpIndiceCentral();const [de,ate]=erpPeriodo(_erpF.periodo);const q=normalizaNome(_erpF.busca);
+  return ERP.linhas.map(l=>{const c=erpAchaCentral(l,idx);return Object.assign({},l,{sit:erpSit(l),central:c});}).filter(l=>{
+    if(_erpF.tipo&&l.n!==_erpF.tipo)return false;
+    if(_erpF.periodo==="vencidos"){if(l.sit!=="Vencido")return false;}
+    else if(de&&!(l.venc>=de&&l.venc<=ate)&&!(l.b>=de&&l.b<=ate))return false;
+    if(_erpF.sit&&l.sit!==_erpF.sit)return false;
+    if(_erpF.mes&&(l.venc||"").slice(0,7)!==_erpF.mes)return false;
+    if(_erpF.central==="S"&&!l.central)return false;if(_erpF.central==="N"&&l.central)return false;
+    if(_erpF.de&&l.venc<_erpF.de)return false;if(_erpF.ate&&l.venc>_erpF.ate)return false;
+    if(q&&!normalizaNome(l.f+" "+l.d+" "+l.num+" "+l.h).includes(q))return false;return true;});
+}
+function erpBrl(v){return"R$ "+(+v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function erpMesLabel(m){const n=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];return n[+m.slice(5,7)-1]+"/"+m.slice(2,4);}
+function erpSetF(k,v){_erpF[k]=v;render();}
+function erpLimparFiltros(){_erpF={periodo:"todos",tipo:"P",sit:"",busca:"",mes:"",central:"",de:"",ate:""};render();}
 function vLancamentos(){
-  let linhas=linhasLancamentos();
-  if(_lcFiltroStage)linhas=linhas.filter(l=>l.stage===_lcFiltroStage);
-  if(_lcFiltroOrigem)linhas=linhas.filter(l=>l.origem===_lcFiltroOrigem);
-  if(_lcFiltroForn)linhas=linhas.filter(l=>l.fornecedor===_lcFiltroForn);
-  if(_lcSoVencendo)linhas=linhas.filter(l=>l.vencendoEmBreve||l.vencido);
-  const todas=linhasLancamentos();
-  const fornecedores=[...new Set(todas.map(l=>l.fornecedor).filter(f=>f&&f!=="—"))].sort();
-  const contagem=ESTAGIOS_LANCAMENTO.map(s=>({stage:s,n:todas.filter(l=>l.stage===s).length}));
-  const vencendoCount=todas.filter(l=>l.vencendoEmBreve||l.vencido).length;
-  main.innerHTML=`<div class="head"><div><h1>Painel de Lançamentos <span class="tag t-steel" style="font-size:13px;vertical-align:middle">${linhas.length}</span></h1><p>Toda Ordem de Compra de todos os pedidos, do "sem nota" até "paga" — numa tela só.</p></div><button class="btn btn-g" onclick="formLancamentoDireto()">🖇 Lançar direto (compra por fora)</button></div>
-   <div class="toolbar">${['Todos',...ESTAGIOS_LANCAMENTO].map(s=>{const n=s==='Todos'?todas.length:(contagem.find(c=>c.stage===s)||{}).n||0;return `<button class="btn ${_lcFiltroStage===(s==='Todos'?'':s)?'btn-a':'btn-g'} btn-sm" onclick="_lcFiltroStage='${s==='Todos'?'':s}';render()">${s} <span class="tag t-grey" style="margin-left:4px">${n}</span></button>`;}).join("")}</div>
-   <div class="toolbar"><select id="lc_origem" onchange="_lcFiltroOrigem=this.value;render()"><option value="">Todas as origens</option><option value="Suprimentos" ${_lcFiltroOrigem==='Suprimentos'?'selected':''}>Suprimentos</option><option value="Compra interna" ${_lcFiltroOrigem==='Compra interna'?'selected':''}>Compra interna</option><option value="Via regularização" ${_lcFiltroOrigem==='Via regularização'?'selected':''}>Via regularização</option><option value="Via nota fiscal" ${_lcFiltroOrigem==='Via nota fiscal'?'selected':''}>Via nota fiscal</option></select><select id="lc_forn" onchange="_lcFiltroForn=this.value;render()"><option value="">Todos os fornecedores</option>${fornecedores.map(f=>`<option value="${esc(f)}" ${_lcFiltroForn===f?'selected':''}>${esc(f)}</option>`).join("")}</select><button class="btn ${_lcSoVencendo?'btn-a':'btn-g'} btn-sm" onclick="_lcSoVencendo=!_lcSoVencendo;render()">⏰ Vencendo em breve (${vencendoCount})</button>${(_lcFiltroStage||_lcFiltroOrigem||_lcFiltroForn||_lcSoVencendo)?`<button class="btn btn-g btn-sm" onclick="_lcFiltroStage='';_lcFiltroOrigem='';_lcFiltroForn='';_lcSoVencendo=false;render()">Limpar filtro</button>`:''}</div>
-   <div class="panel"><div class="tblwrap">${linhas.length?`<table class="tbl"><thead><tr><th>Setor / Pedido</th><th>Fornecedor</th><th>Origem</th><th>OC / Fluig</th><th>Valor</th><th>Vencimento</th><th>Situação</th><th></th></tr></thead><tbody>${
-     linhas.sort((a,b)=>(a.data||"").localeCompare(b.data||"")).map(l=>`<tr><td><b>${esc(l.setor)}</b><br><small style="color:var(--muted)">${fmt(l.data)}</small></td><td>${esc(l.fornecedor)}</td><td>${l.origem!=="—"?`<span class="tag ${l.origem==='Compra interna'?'t-green':(l.origem==='Via regularização'||l.origem==='Via nota fiscal')?'t-steel':'t-grey'}">${esc(l.origem)}</span>`:"—"}</td><td>${esc(l.ocNumero)}${l.ocFluig?`<br><small>${l.ocFluigLink?`<a href="${esc(l.ocFluigLink)}" target="_blank" style="color:var(--steel);font-weight:600">${esc(l.ocFluig)} ↗</a>`:esc(l.ocFluig)}</small>`:""}</td><td class="num">${l.valor?"R$ "+l.valor.toLocaleString('pt-BR',{minimumFractionDigits:2}):"—"}</td><td>${l.vencimento?`<span class="${l.vencido?'tag t-red':l.vencendoEmBreve?'tag t-amber':''}">${fmt(l.vencimento)}</span>`:"—"}</td><td><span class="tag ${l.cls}">${esc(l.stage)}</span></td><td>${l.pedidoId?`<button class="btn btn-g btn-sm" onclick="verPedido('${l.pedidoId}')">Ver pedido</button>`:`<button class="btn btn-g btn-sm" onclick="formNota('${l.notaId}')">Ver nota</button>`}</td></tr>`).join("")
-   }</tbody></table>`:`<div class="empty"><div class="big">🧮</div><p>Nenhum lançamento encontrado${(_lcFiltroStage||_lcFiltroOrigem||_lcFiltroForn||_lcSoVencendo)?" com esse filtro":""}.</p></div>`}</div></div>`;
+  erpCarregar();
+  const btnImp=`<label class="btn btn-a" style="cursor:pointer">📥 Importar relatório do ERP (CSV)<input type="file" accept=".csv,.CSV,text/csv" style="display:none" onchange="erpImportar(this)"></label>`;
+  const head=`<div class="head"><div><h1>Painel de Lançamentos</h1><p>Contas a pagar e a receber da obra no ERP, a partir de nov/2026 — o que vence, o que já foi pago e o que está atrasado.${ERP.atualizadoEm?` <b>Última atualização: ${fmt(ERP.atualizadoEm)}</b>${ERP.arquivo?` (${esc(ERP.arquivo)})`:""}.`:""}</p></div><div class="acts"><button class="btn btn-g" onclick="formLancamentoDireto()">🖇 Lançar direto (compra por fora)</button>${ERP.linhas.length?`<button class="btn btn-g" onclick="erpExportar()">⭳ Excel</button>`:""}${btnImp}</div></div>`;
+  if(!ERP.linhas.length){main.innerHTML=head+`<div class="panel"><div class="empty"><div class="big">🧮</div><p>${_erpCarregando||!_erpCarregado?"Carregando…":"Ainda não há dados do ERP aqui."}</p><p class="hint" style="max-width:560px;margin:8px auto 0">No ERP, exporte o relatório de lançamentos do centro de custo da obra (o mesmo <b>opop.CSV</b>) e clique em <b>Importar relatório do ERP</b>. A Central guarda tudo, marca as baixas novas e a data em que foram confirmadas. Repita a cada poucos dias.</p></div></div>`;return;}
+  const hojeS=iso(today());const T=_erpF.tipo||"P";const base=ERP.linhas.map(l=>Object.assign({},l,{sit:erpSit(l)})).filter(l=>l.n===T);
+  const [sIni,sFim]=erpPeriodo("semana"),[mIni,mFim]=erpPeriodo("mes");
+  const soma=a=>a.reduce((s,l)=>s+(+l.v||0),0);
+  const venceSem=base.filter(l=>l.venc>=sIni&&l.venc<=sFim),pagoSem=base.filter(l=>l.b>=sIni&&l.b<=sFim),abertoSem=venceSem.filter(l=>l.sit!=="Baixado");
+  const venceMes=base.filter(l=>l.venc>=mIni&&l.venc<=mFim),abertoMes=venceMes.filter(l=>l.sit!=="Baixado"),pagoMes=base.filter(l=>l.b>=mIni&&l.b<=mFim);
+  const venc=base.filter(l=>l.sit==="Vencido");
+  const pal=T==="P"?["Vence","Pago","A pagar"]:["Vence","Recebido","A receber"];
+  const card=(cls,n,l,sub,click)=>`<div class="stat ${cls}" style="cursor:pointer" onclick="${click}"><div class="n" style="font-size:22px">${erpBrl(n)}</div><div class="l">${l}</div><div class="hint" style="margin-top:4px">${sub}</div></div>`;
+  const cards=`<div class="grid stats">
+    ${card("steel",soma(venceSem),pal[0]+" nesta semana",venceSem.length+" lançamento(s) · "+fmt(sIni).slice(0,5)+" a "+fmt(sFim).slice(0,5),"erpSetF('periodo','semana')")}
+    ${card("green",soma(pagoSem),pal[1]+" nesta semana",pagoSem.length+" baixa(s)","_erpF.sit='Baixado';erpSetF('periodo','semana')")}
+    ${card("amber",soma(abertoSem),pal[2]+" nesta semana",abertoSem.length+" ainda sem baixa","_erpF.sit='Em aberto';erpSetF('periodo','semana')")}
+    ${card("",soma(abertoMes),pal[2]+" no mês",abertoMes.length+" de "+venceMes.length+" · pago no mês "+erpBrl(soma(pagoMes)),"_erpF.sit='';erpSetF('periodo','mes')")}
+    ${card(venc.length?"red":"",soma(venc),"Vencido sem baixa",venc.length+" lançamento(s)","_erpF.sit='';erpSetF('periodo','vencidos')")}</div>`;
+  const meses=[...new Set(ERP.linhas.map(l=>(l.venc||"").slice(0,7)).filter(m=>m&&m>=ERP_INICIO.slice(0,7)))].sort();
+  const mm=meses.map(m=>{const a=base.filter(l=>(l.venc||"").slice(0,7)===m);return{m,tot:soma(a),pago:soma(a.filter(l=>l.sit==="Baixado")),aberto:soma(a.filter(l=>l.sit==="Em aberto")),vencido:soma(a.filter(l=>l.sit==="Vencido")),n:a.length,na:a.filter(l=>l.sit!=="Baixado").length};});
+  const tabMes=`<div class="panel"><h2><span class="t">Mês a mês (${T==="P"?"a pagar":"a receber"}, por vencimento)</span></h2><div class="tblwrap"><table class="tbl"><thead><tr><th>Mês</th><th class="num">Vence no mês</th><th class="num">${pal[1]}</th><th class="num">Em aberto</th><th class="num">Vencido</th><th class="num">Lançamentos</th><th>Andamento</th></tr></thead><tbody>${mm.map(r=>{const pct=r.tot?Math.round(r.pago/r.tot*100):0;return `<tr style="cursor:pointer;${_erpF.mes===r.m?"background:#f4f7fb":""}" onclick="_erpF.periodo='todos';erpSetF('mes',_erpF.mes==='${r.m}'?'':'${r.m}')"><td><b>${erpMesLabel(r.m)}</b></td><td class="num">${erpBrl(r.tot)}</td><td class="num">${erpBrl(r.pago)}</td><td class="num">${erpBrl(r.aberto)}</td><td class="num" style="${r.vencido?"color:var(--red);font-weight:700":""}">${erpBrl(r.vencido)}</td><td class="num">${r.n} <small style="color:var(--muted)">(${r.na} em aberto)</small></td><td style="min-width:120px"><div class="minibar" style="width:100%;height:8px"><i style="width:${pct}%;background:var(--green)"></i></div><small style="color:var(--muted)">${pct}% ${T==="P"?"pago":"recebido"}</small></td></tr>`;}).join("")}</tbody></table></div><p class="hint" style="padding:0 18px 12px">Clique num mês para ver só os lançamentos dele.</p></div>`;
+  const imp=_erpUltimaImport?`<div class="panel" style="border-left:4px solid var(--green)"><div style="padding:12px 18px"><b>Importação feita agora:</b> ${_erpUltimaImport.novos} lançamento(s) novo(s), ${_erpUltimaImport.baixas} baixa(s) confirmada(s), ${_erpUltimaImport.alterados} com valor ou vencimento alterado${_erpUltimaImport.sumiram?`, ${_erpUltimaImport.sumiram} que não vieram mais no relatório (marcados)`:""}.${_erpUltimaImport.baixasNovas.length?`<div class="hint" style="margin-top:6px">Baixas novas: ${_erpUltimaImport.baixasNovas.slice(0,12).map(l=>esc(l.f.split(" ").slice(0,3).join(" "))+" "+erpBrl(l.v)).join(" · ")}${_erpUltimaImport.baixasNovas.length>12?" …":""}</div>`:""}</div></div>`:"";
+  const linhas=erpLinhasFiltradas().sort((a,b)=>(a.venc||"").localeCompare(b.venc||"")||a.f.localeCompare(b.f));
+  const tot=soma(linhas),totB=soma(linhas.filter(l=>l.sit==="Baixado"));
+  const chip=(k,v,l)=>`<button class="btn ${_erpF[k]===v?"btn-a":"btn-g"} btn-sm" onclick="erpSetF('${k}','${v}')">${l}</button>`;
+  const filtros=`<div class="toolbar" style="flex-wrap:wrap;gap:6px">${chip("tipo","P","A pagar")}${chip("tipo","R","A receber")}<span style="width:12px"></span>${ERP_PERIODOS.map(([v,l])=>chip("periodo",v,l)).join("")}</div>
+   <div class="toolbar" style="flex-wrap:wrap;gap:8px">
+    <input placeholder="🔎 Fornecedor, nº da nota ou histórico" value="${esc(_erpF.busca)}" onchange="erpSetF('busca',this.value)" style="min-width:240px">
+    <select onchange="erpSetF('sit',this.value)"><option value="">Todas as situações</option>${["Em aberto","Vencido","Baixado"].map(s=>`<option ${_erpF.sit===s?"selected":""}>${s}</option>`).join("")}</select>
+    <select onchange="erpSetF('mes',this.value)"><option value="">Todos os meses</option>${meses.map(m=>`<option value="${m}" ${_erpF.mes===m?"selected":""}>${erpMesLabel(m)}</option>`).join("")}</select>
+    <select onchange="erpSetF('central',this.value)"><option value="">Na Central: todos</option><option value="S" ${_erpF.central==="S"?"selected":""}>Está na Central</option><option value="N" ${_erpF.central==="N"?"selected":""}>Não está na Central</option></select>
+    <span class="hint">Venc. de</span><input type="date" value="${_erpF.de}" onchange="erpSetF('de',this.value)"><span class="hint">até</span><input type="date" value="${_erpF.ate}" onchange="erpSetF('ate',this.value)">
+    <button class="btn btn-g btn-sm" onclick="erpLimparFiltros()">Limpar filtros</button></div>`;
+  const tag=s=>`<span class="tag ${s==="Baixado"?"t-green":s==="Vencido"?"t-red":"t-amber"}">${s==="Baixado"&&T==="R"?"Recebido":s}</span>`;
+  const lista=`<div class="panel"><h2><span class="t">Lançamentos</span><span class="hint" style="margin-left:10px">${linhas.length} · total ${erpBrl(tot)} · baixado ${erpBrl(totB)} · em aberto ${erpBrl(tot-totB)}</span></h2>${filtros}
+   <div class="tblwrap">${linhas.length?`<table class="tbl"><thead><tr><th>Vencimento</th><th>Fornecedor</th><th>Documento</th><th class="num">Valor</th><th>Situação</th><th>Baixa</th><th>Na Central</th></tr></thead><tbody>${linhas.map(l=>`<tr${l.x?' style="opacity:.6"':""}><td style="white-space:nowrap">${fmt(l.venc)}${l.venc===hojeS&&l.sit!=="Baixado"?' <span class="tag t-amber">hoje</span>':""}</td><td><b>${esc(l.f)}</b><br><small style="color:var(--muted)">${esc(l.h.slice(0,90))}</small>${l.x?'<br><small style="color:var(--red)">não veio no último relatório</small>':""}</td><td>${esc(l.d||l.num)}</td><td class="num" style="white-space:nowrap"><b>${erpBrl(l.v)}</b></td><td>${tag(l.sit)}</td><td>${l.b?fmt(l.b):"—"}${l.c&&l.c!==l.b?`<br><small style="color:var(--muted)">confirmada ${fmt(l.c)}</small>`:""}</td><td>${l.central?`<span class="tag t-green">Sim</span>${l.central.fluig?`<br><a href="https://priner.fluig.cloudtotvs.com.br/portal/p/1/pageworkflowview?app_ecm_workflowview_detailsProcessInstanceID=${encodeURIComponent(String(l.central.fluig).match(/\d{5,}/)?String(l.central.fluig).match(/\d{5,}/)[0]:"")}" target="_blank" style="color:var(--steel);font-size:12px">Fluig ${esc(String(l.central.fluig).slice(0,20))} ↗</a>`:""}`:`<span class="tag t-grey">Não</span>`}</td></tr>`).join("")}</tbody></table>`:`<div class="empty"><div class="big">🔎</div><p>Nenhum lançamento com esses filtros.</p></div>`}</div></div>`;
+  main.innerHTML=head+imp+cards+lista+tabMes;
+}
+function erpExportar(){
+  if(typeof XLSX==="undefined"){toast("Excel indisponível offline.");return;}
+  const rows=erpLinhasFiltradas().map(l=>({Vencimento:fmt(l.venc),Fornecedor:l.f,Documento:l.d||l.num,"Valor (R$)":+l.v||0,Situação:l.sit,Tipo:l.n==="P"?"A pagar":"A receber","Data da baixa":l.b?fmt(l.b):"","Baixa confirmada em":l.c?fmt(l.c):"","Na Central":l.central?"Sim":"Não","Fluig (Central)":l.central?l.central.fluig:"",Emissão:fmt(l.e),Histórico:l.h,"Ref. lançamento":l.r}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),"Lançamentos");XLSX.writeFile(wb,"lancamentos_erp_"+iso(today())+".xlsx");
 }
 function vAlmoxPedidos(){
   let list=DB.almox_pedidos.slice();
