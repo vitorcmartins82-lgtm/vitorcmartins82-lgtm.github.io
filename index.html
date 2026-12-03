@@ -933,7 +933,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-03.69";
+const APP_VERSAO="v2026-12-03.70";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -8515,16 +8515,20 @@ let _lcFiltroStage="",_lcFiltroOrigem="",_lcFiltroForn="",_lcSoVencendo=false;
 const ESTAGIOS_LANCAMENTO=["OC ainda não gerada","Sem nota","Nota lançada, aguardando envio","Enviada p/ pagamento","Paga"];
 /* ===== Painel de Lançamentos — controle do ERP (contas a pagar/receber) a partir de nov/2026 ===== */
 const ERP_INICIO="2026-11-01";
-let ERP={atualizadoEm:"",arquivo:"",linhas:[],historico:[],ajustes:{}};let _erpCarregado=false,_erpCarregando=false,_erpUltimaImport=null;
+let ERP={atualizadoEm:"",arquivo:"",linhas:[],historico:[],ajustes:{}};let _erpNuvemLida=false,_erpNuvemFalhas=0;let _erpCarregado=false,_erpCarregando=false,_erpUltimaImport=null;
 let _erpAba="lista";let _erpF={periodo:"semana",tipo:"P",sit:"",busca:"",mes:"",central:"",de:"",ate:""};
 function erpLocalSalvar(){try{localStorage.setItem("obra:erp",JSON.stringify(ERP));}catch(e){}}
 async function erpCarregar(forcar){
   if(_erpCarregando||(_erpCarregado&&!forcar))return;_erpCarregando=true;
   try{const raw=localStorage.getItem("obra:erp");if(raw&&!ERP.linhas.length)ERP=JSON.parse(raw);}catch(e){}
-  if(SUPA.url&&AUTH){try{const r=await fetch(`${SUPA.url}/rest/v1/cfg?select=data&id=eq.erp`,{headers:supaHeaders()});if(r.ok){const rows=await r.json();if(rows&&rows[0]&&rows[0].data&&Array.isArray(rows[0].data.linhas)){ERP=rows[0].data;erpLocalSalvar();}}}catch(e){console.error("ERP: falha ao ler da nuvem",e);}}
-  if(!ERP.ajustes)ERP.ajustes={};_erpCarregado=true;_erpCarregando=false;_avCache.t=0;if(["lancamentos","avisos","notasfiscais","inicio","reemb","contratos","contasmensais"].includes(CUR))render();
+  let lido=false;
+  if(SUPA.url&&AUTH){try{const r=await fetch(`${SUPA.url}/rest/v1/cfg?select=data&id=eq.erp`,{headers:supaHeaders()});if(r.ok){lido=true;const rows=await r.json();if(rows&&rows[0]&&rows[0].data&&Array.isArray(rows[0].data.linhas)){ERP=rows[0].data;erpLocalSalvar();}}}catch(e){console.error("ERP: falha ao ler da nuvem",e);}}
+  if(!ERP.ajustes)ERP.ajustes={};_erpCarregando=false;
+  if(!lido){_erpNuvemFalhas=(_erpNuvemFalhas||0)+1;if(_erpNuvemFalhas<20)setTimeout(()=>erpCarregar(true),3000);if(!ERP.linhas.length)return;}else _erpNuvemFalhas=0;
+  _erpNuvemLida=_erpNuvemLida||lido;_erpCarregado=true;_avCache.t=0;if(["lancamentos","avisos","notasfiscais","inicio","reemb","contratos","contasmensais"].includes(CUR))render();
 }
 async function erpSalvarNuvem(){
+  if(SUPA.url&&AUTH&&!_erpNuvemLida){toast("Não salvei: os dados do RM ainda não foram lidos da nuvem. Tente de novo em alguns segundos.");return false;}
   erpLocalSalvar();
   if(!SUPA.url||!AUTH){toast("Salvo só neste navegador (sem conexão com a nuvem).");return false;}
   try{const r=await fetch(`${SUPA.url}/rest/v1/cfg`,{method:"POST",headers:supaHeaders({"Prefer":"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify({id:"erp",data:ERP})});
@@ -8636,6 +8640,7 @@ async function concIgnorarR(ref,m){ERP.ignorados=ERP.ignorados||{};ERP.ignorados
 async function concIgnorarC(k){const m=prompt("Por que ignorar este item da Central? (ex.: duplicado, cancelado, pago por fora)","Duplicado");if(m===null)return;ERP.ignCentral=ERP.ignCentral||{};ERP.ignCentral[k]={m:m||"Ignorado",por:nomeUsuarioLogado()||"",em:iso(today())};_concSelK.delete(k);await concSalvar();}
 async function erpImportar(input){
   const file=input.files&&input.files[0];input.value="";if(!file)return;
+  if(!_erpNuvemLida){await erpCarregar(true);if(!_erpNuvemLida){toast("Ainda não consegui ler os dados da nuvem — espere alguns segundos (ou entre de novo) e importe outra vez.");return;}}
   const txt=await new Promise((ok,err)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=err;fr.readAsText(file,"ISO-8859-1");});
   const rows=erpCsvParse(txt);if(rows.length<2){toast("Arquivo vazio ou em formato inesperado.");return;}
   const H=rows[0].map(h=>h.trim());const col=n=>H.indexOf(n);
@@ -8710,7 +8715,7 @@ function vLancamentos(){
   erpCarregar();
   const btnImp=`<label class="btn btn-a" style="cursor:pointer">📥 Importar relatório do ERP (CSV)<input type="file" accept=".csv,.CSV,text/csv" style="display:none" onchange="erpImportar(this)"></label>`;
   const head=`<div class="head"><div><h1>Painel de Lançamentos</h1><p>Contas a pagar e a receber da obra no ERP, a partir de nov/2026 — o que vence, o que já foi pago e o que está atrasado.${ERP.atualizadoEm?` <b>Última atualização: ${fmt(ERP.atualizadoEm)}</b>${ERP.arquivo?` (${esc(ERP.arquivo)})`:""}.`:""}</p></div><div class="acts"><button class="btn btn-g" onclick="formLancamentoDireto()">🖇 Lançar direto (compra por fora)</button>${ERP.linhas.length?`<button class="btn btn-g" onclick="erpExportar()">⭳ Excel</button>`:""}${btnImp}</div></div>`;
-  if(!ERP.linhas.length){main.innerHTML=head+`<div class="panel"><div class="empty"><div class="big">🧮</div><p>${_erpCarregando||!_erpCarregado?"Carregando…":"Ainda não há dados do ERP aqui."}</p><p class="hint" style="max-width:560px;margin:8px auto 0">No ERP, exporte o relatório de lançamentos do centro de custo da obra (o mesmo <b>opop.CSV</b>) e clique em <b>Importar relatório do ERP</b>. A Central guarda tudo, marca as baixas novas e a data em que foram confirmadas. Repita a cada poucos dias.</p></div></div>`;return;}
+  if(!ERP.linhas.length){main.innerHTML=head+`<div class="panel"><div class="empty"><div class="big">🧮</div><p>${_erpCarregando||!_erpCarregado||!_erpNuvemLida?"Carregando os dados do RM da nuvem…":"Ainda não há dados do ERP aqui."}</p><p class="hint" style="max-width:560px;margin:8px auto 0">No ERP, exporte o relatório de lançamentos do centro de custo da obra (o mesmo <b>opop.CSV</b>) e clique em <b>Importar relatório do ERP</b>. A Central guarda tudo, marca as baixas novas e a data em que foram confirmadas. Repita a cada poucos dias.</p></div></div>`;return;}
   const abas=`<div class="toolbar" style="gap:6px"><button class="btn ${_erpAba==="lista"?"btn-a":"btn-g"}" onclick="_erpAba='lista';render()">📋 Lançamentos</button><button class="btn ${_erpAba==="conciliar"?"btn-a":"btn-g"}" onclick="_erpAba='conciliar';render()">🔗 Conciliar RM × Central</button></div>`;
   if(_erpAba==="conciliar"){main.innerHTML=head+abas+vConciliar();return;}
   const hojeS=iso(today());const T=_erpF.tipo||"P";const base=ERP.linhas.map(l=>Object.assign({},l,{sit:erpSit(l)})).filter(l=>l.n===T);
