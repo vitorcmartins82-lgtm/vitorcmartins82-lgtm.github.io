@@ -933,7 +933,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-03.65";
+const APP_VERSAO="v2026-12-03.66";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -8600,7 +8600,7 @@ function vConciliar(){
   const cc=erpConciliacao(true),ignR=ERP.ignorados||{},ignC=ERP.ignCentral||{},hoje=iso(today());
   const qR=normalizaNome(_concBuscaR),qC=normalizaNome(_concBuscaC);
   const semC=ERP.linhas.filter(l=>l.n==="P"&&!cc.r2k.has(l.r)&&!ignR[l.r]&&(!qR||normalizaNome(l.f+" "+l.d+" "+l.h+" "+l.v).includes(qR))).sort((a,b)=>(b.venc||"").localeCompare(a.venc||""));
-  const semR=cc.livro.filter(i=>!cc.k2r.has(i.k)&&!ignC[i.k]&&i.enviado&&!(i.pago&&i.pago<ERP_INICIO)&&((i.venc||i.data||"")>=iso(_somaDias(pd(ERP_INICIO),-30))||!(i.venc||i.data))&&(!qC||normalizaNome(i.forn+" "+i.doc+" "+i.fluig+" "+i.v+" "+_livroDesc(i)).includes(qC))).sort((a,b)=>(b.data||b.venc||"").localeCompare(a.data||a.venc||""));
+  const semR=cc.livro.filter(i=>!cc.k2r.has(i.k)&&!ignC[i.k]&&i.enviado&&!(i.pago&&i.pago<ERP_INICIO)&&(i.venc?i.venc>=ERP_INICIO:(i.data||"")>=iso(_somaDias(pd(ERP_INICIO),-15)))&&(!qC||normalizaNome(i.forn+" "+i.doc+" "+i.fluig+" "+i.v+" "+_livroDesc(i)).includes(qC))).sort((a,b)=>(b.data||b.venc||"").localeCompare(a.data||a.venc||""));
   const lr=_concSelR?ERP.linhas.find(l=>l.r===_concSelR):null,selC=[..._concSelK].map(k=>cc.porK.get(k)).filter(Boolean),somaC=selC.reduce((s,i)=>s+i.v,0);
   const tot=ERP.linhas.filter(l=>l.n==="P").length,lig=ERP.linhas.filter(l=>l.n==="P"&&cc.r2k.has(l.r)).length;
   const barra=`<div class="panel" style="position:sticky;top:0;z-index:5;border-left:4px solid var(--steel)"><div style="padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
