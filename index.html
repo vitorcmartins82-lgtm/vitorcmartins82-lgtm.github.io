@@ -63,6 +63,13 @@
   .stile .sic{font-size:36px;line-height:1;margin-bottom:12px}
   .stile b{display:block;font-size:14.5px;color:var(--graphite)}
   .stile small{display:block;margin-top:4px;color:#7b8593;font-size:11.5px}
+  .stiles.big{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  .stiles.big .stile{padding:30px 16px 24px;min-height:190px}
+  .stiles.big .stile .sic{font-size:60px;margin-bottom:16px}
+  .stiles.big .stile b{font-size:16px}
+  .stiles.big .stile small{font-size:12px;line-height:1.4}
+  .migalha{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#7b8593;margin:0 0 6px}
+  .migalha a{color:var(--graphite);font-weight:700;cursor:pointer;text-decoration:none;border-bottom:2px solid var(--amber)}
   .stile .sbd{position:absolute;top:10px;right:10px}
   .nav .sec{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#6b7480;padding:14px 18px 6px}
   .nav .foot{margin-top:auto;padding:14px 18px;border-top:1px solid var(--line);font-size:11px;color:#7b8593}
@@ -852,13 +859,13 @@ const SETORES=[
  {id:"estrutura",nome:"Estrutura e frota",ic:"🚙",desc:"Locais, mapa, veículos e abastecimento",telas:["locais","mapa","veiculos","abastecimento"]},
  {id:"compras",nome:"Compras",ic:"🛒",desc:"Pedidos, aprovações, fornecedores e almoxarifado",telas:["painelCompras","aprovacoes","pedidos","listasemana","fornecedores","setores","almoxarifado","almoxPedidos"]},
  {id:"financeiro",nome:"Financeiro",ic:"💰",desc:"Lançamentos, notas, contratos, contas e Fluig",telas:["lancamentos","notasfiscais","contratos","contasmensais","custoscontratos","reemb"]}];
-function setorDaTela(v){if(String(v||"").startsWith("s:"))return SETORES.find(x=>x.id===v.slice(2))||null;return SETORES.find(x=>x.telas.includes(v))||null;}
+function setorDaTela(v){if(String(v||"").startsWith("s:"))return v==="s:"?null:(SETORES.find(x=>x.id===v.slice(2))||null);return SETORES.find(x=>x.telas.includes(v))||null;}
 let _telasVisiveis=new Set();
 function telasDoSetor(st){return st.telas.filter(v=>_telasVisiveis.has(v));}
 function menuItem(v){return MENU.find(m=>m.v===v)||{v,ic:"•",l:v};}
 function setorAbasHtml(){
   const st=setorDaTela(CUR);if(!st)return"";const ts=telasDoSetor(st);if(!ts.length)return"";
-  return `<div class="stabs"><span class="stt">${st.ic} ${esc(st.nome)}</span><span class="stab ${CUR==="s:"+st.id?"on":""}" onclick="irTela('s:${st.id}')">⊞ Todos</span>${ts.map(v=>{const m=menuItem(v);return `<span class="stab ${CUR===v?"on":""}" onclick="irTela('${v}')">${m.ic} ${esc(m.l)}${v==="aprovacoes"?badgeAprovacoes():""}</span>`;}).join("")}</div>`;
+  return `<div class="stabs"><span class="stab" onclick="irTela('s:')" title="Página principal com todos os setores">🏠 Principal</span><span class="stt" style="margin-left:8px">${st.ic} ${esc(st.nome)}</span><span class="stab ${CUR==="s:"+st.id?"on":""}" onclick="irTela('s:${st.id}')">⊞ Todos</span>${ts.map(v=>{const m=menuItem(v);return `<span class="stab ${CUR===v?"on":""}" onclick="irTela('${v}')">${m.ic} ${esc(m.l)}${v==="aprovacoes"?badgeAprovacoes():""}</span>`;}).join("")}</div>`;
 }
 function posRender(){try{if(main&&!main.querySelector(":scope > .stabs")){const h=setorAbasHtml()||`<div class="stabs" style="border-bottom:none;padding-bottom:0;margin-bottom:6px"></div>`;main.insertAdjacentHTML("afterbegin",h);const bar=main.querySelector(":scope > .stabs");if(bar)bar.insertAdjacentHTML("beforeend",'<span class="stab mapabtn" onclick="abrirMapa()" title="Todas as áreas da Central, por setor">⊞ Todas as áreas</span>');}}catch(e){console.error("abas",e);}bannerNuvem();}
 function mapaHtml(inline){const vis=_telasVisiveis;const fch=inline?"":"fecharMapa();";
@@ -876,12 +883,14 @@ function todasAreasTilesHtml(exceto){const vis=_telasVisiveis;const noSetor=new 
   const grupos=[{id:"_ini",ic:"🏠",nome:"Início",telas:[...MENU_TOPO,...MENU.filter(m=>m.v&&!noSetor.has(m.v)).map(m=>m.v)]},...SETORES].filter(g=>g.id!==exceto);
   return grupos.map(g=>{const ts=g.telas.filter(v=>vis.has(v));return ts.length?`<div class="mapa-grp"><h4>${g.ic} ${esc(g.nome)}</h4><div class="stiles">${ts.map(tileHtml).join("")}</div></div>`:"";}).join("");}
 function vSetorHome(){
+  if(CUR==="s:"){const sets=SETORES.filter(st=>telasDoSetor(st).length);
+    main.innerHTML=`<div class="head"><div><p class="migalha">Principal</p><h1>⊞ Central da Obra</h1><p>Escolha um setor.</p></div></div>
+     <div class="stiles big">${sets.map(st=>{const n=telasDoSetor(st).length,ap=st.telas.includes("aprovacoes")&&_telasVisiveis.has("aprovacoes")?badgeAprovacoes():"";return `<div class="stile" onclick="irTela('s:${st.id}')">${ap?`<span class="sbd">${ap}</span>`:""}<div class="sic">${st.ic}</div><b>${esc(st.nome)}</b><small>${esc(st.desc)}</small><small style="color:var(--amber-d);font-weight:700;margin-top:8px">${n} área${n>1?"s":""}</small></div>`;}).join("")}</div>`;return;}
   const st=setorDaTela(CUR);if(!st){CUR="inicio";render();return;}const ts=telasDoSetor(st);
-  main.innerHTML=`<div class="head"><div><h1>${st.ic} ${esc(st.nome)}</h1><p>${esc(st.desc)}. Escolha uma área abaixo ou use as abas do topo.</p></div></div>
-   ${ts.length?`<div class="stiles">${ts.map(tileHtml).join("")}</div>`:`<div class="panel"><div class="empty"><p>Você não tem acesso a nenhuma área deste setor.</p></div></div>`}
-   <h3 style="margin:34px 0 4px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--graphite);border-top:1px solid #e1e5df;padding-top:20px">⊞ Todas as áreas da Central</h3>
-   ${todasAreasTilesHtml(st.id)}`;
+  main.innerHTML=`<div class="head"><div><p class="migalha"><a onclick="irTela('s:')">🏠 Principal</a> &nbsp;›&nbsp; ${esc(st.nome)}</p><h1>${st.ic} ${esc(st.nome)}</h1><p>${esc(st.desc)}.</p></div></div>
+   ${ts.length?`<div class="stiles big">${ts.map(tileHtml).join("")}</div>`:`<div class="panel"><div class="empty"><p>Você não tem acesso a nenhuma área deste setor.</p></div></div>`}`;
 }
+
 const SECOES_PERMISSAO=MENU.filter(m=>!m.sec&&m.v!=="reemb"&&m.v!=="recrutamento"&&m.v!=="aprovacoes"&&m.v!=="avisos").map(m=>({chave:m.v,nome:m.l,desc:"",telas:[m.v]}));
 const NIVEIS_PERMISSAO=["nenhum","ver","salvar"];
 function migrarPermissoesAntigas(f){
@@ -1009,14 +1018,14 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-04.75";
+const APP_VERSAO="v2026-12-04.76";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
     menuFiltrado=MENU.filter(m=>{if(m.sec)return true;if(MENU_OCULTOS.includes(m.v))return false;if(m.v==="aprovacoes")return usuarioEhAprovador();if(telaRestrita(m.v))return podeVerRestrita(m.v);const chave=secaoDaTela(m.v);if(!chave)return true;if(!_usuarioLogadoId)return m.v==="inicio"||nivelSemId(chave)!=="nenhum";return nivelPermissaoUsuario(chave)!=="nenhum";});
     menuFiltrado=menuFiltrado.filter((m,i)=>{if(!m.sec)return true;for(let j=i+1;j<menuFiltrado.length;j++){if(menuFiltrado[j].sec)return false;return true;}return false;});
     _telasVisiveis=new Set(menuFiltrado.filter(m=>m.v).map(m=>m.v));
-    if(String(CUR).startsWith("s:")&&!(setorDaTela(CUR)&&telasDoSetor(setorDaTela(CUR)).length)){CUR="inicio";setTimeout(render,0);}
+    if(String(CUR).startsWith("s:")&&CUR!=="s:"&&!(setorDaTela(CUR)&&telasDoSetor(setorDaTela(CUR)).length)){CUR="inicio";setTimeout(render,0);}
     else if(CUR!=="permissoes"&&!String(CUR).startsWith("s:")&&!menuFiltrado.some(m=>m.v===CUR)){CUR=_usuarioLogadoId?(menuFiltrado.some(m=>m.v==="inicio")?"inicio":"painel"):((menuFiltrado.find(m=>!m.sec&&m.v!=="inicio"&&secaoDaTela(m.v))||{v:"inicio"}).v);setTimeout(render,0);}
  else if(_usuarioLogadoId&&!window._inicioLanding&&CUR==="painel"&&menuFiltrado.some(m=>m.v==="inicio")){window._inicioLanding=true;CUR="inicio";setTimeout(render,0);}
   }
@@ -1024,7 +1033,7 @@ function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===tru
     const topo=MENU_TOPO.filter(v=>vis.has(v)).map(v=>item(menuItem(v))).join("");
     const sets=SETORES.filter(st=>telasDoSetor(st).length).map(st=>`<a class="mi ${stCur&&stCur.id===st.id?'on':''}" data-v="s:${st.id}"><span class="ic">${st.ic}</span><span class="lbl">${st.nome}${st.telas.includes("aprovacoes")&&vis.has("aprovacoes")?badgeAprovacoes():""}</span></a>`).join("");
     const noSetor=new Set([...MENU_TOPO,...SETORES.flatMap(x=>x.telas)]);const outros=MENU.filter(m=>m.v&&vis.has(m.v)&&!noSetor.has(m.v)).map(item).join("");
-    return topo+(sets?`<div class="sec">Setores</div>`+sets:"")+(outros?`<div class="sec">Áreas</div>`+outros:"");})()+`<div class="foot">${statusTxt}${SUPA.url?' · <a href="#" onclick="loadFromSupabase(true);return false" style="color:#9aa3ad;text-decoration:underline">🔄 Atualizar</a>':""}${SUPA.url?`<br><span style="opacity:.9">Atualizar sozinho: <select onchange="setModoAtualizacao(this.value)" style="background:#1a2733;color:#cdd3da;border:1px solid #33414f;border-radius:4px;font-size:11px"><option value="15" ${modoAtualizacao()==="15"?"selected":""}>a cada 15 min</option><option value="30" ${modoAtualizacao()==="30"?"selected":""}>a cada 30 min</option><option value="manual" ${modoAtualizacao()==="manual"?"selected":""}>só manual</option></select></span>`:""}<br>Backup na tela Painel.<br>${desbloqueadoAgora()?`<a href="#" onclick="bloquearAreas();return false" style="color:#e9c46a;text-decoration:underline" title="As áreas restritas estão liberadas e bloqueiam sozinhas após ${DESBLOQ_MIN} min sem uso">🔓 Áreas liberadas — bloquear agora</a><br>`:""}<a href="#" onclick="bloquearApp();return false" style="color:#9aa3ad;text-decoration:underline">🔒 Sair</a><br><a href="#" onclick="abrirSenhasSistema();return false" style="color:#9aa3ad;text-decoration:underline">🔑 Senhas do sistema</a><br><a href="#" onclick="confirmarRestaurar();return false" style="color:#5a6270;text-decoration:underline;font-size:10px">⚠ Restaurar backup (avançado)</a><br><a href="#" onclick="abrirDiagnostico();return false" style="color:#9aa3ad;text-decoration:underline">🔎 Diagnóstico dos dados</a><br><a href="#" onclick="abrirGerenciarPermissoes();return false" style="color:#9aa3ad;text-decoration:underline">⚙ Gerenciar permissões</a><br><span style="opacity:.6">Versão do arquivo: ${APP_VERSAO}</span></div>`;nav.querySelectorAll("a.mi").forEach(a=>a.addEventListener("click",()=>{CUR=a.dataset.v;VIEWER=(CUR==="areas");buildNav();render();window.scrollTo(0,0);}));atualizarBannerIdentificacao();}
+    return topo+(sets?`<div class="sec">Setores</div><a class="mi ${CUR==="s:"?'on':''}" data-v="s:"><span class="ic">⊞</span><span class="lbl">Principal (todos)</span></a>`+sets:"")+(outros?`<div class="sec">Áreas</div>`+outros:"");})()+`<div class="foot">${statusTxt}${SUPA.url?' · <a href="#" onclick="loadFromSupabase(true);return false" style="color:#9aa3ad;text-decoration:underline">🔄 Atualizar</a>':""}${SUPA.url?`<br><span style="opacity:.9">Atualizar sozinho: <select onchange="setModoAtualizacao(this.value)" style="background:#1a2733;color:#cdd3da;border:1px solid #33414f;border-radius:4px;font-size:11px"><option value="15" ${modoAtualizacao()==="15"?"selected":""}>a cada 15 min</option><option value="30" ${modoAtualizacao()==="30"?"selected":""}>a cada 30 min</option><option value="manual" ${modoAtualizacao()==="manual"?"selected":""}>só manual</option></select></span>`:""}<br>Backup na tela Painel.<br>${desbloqueadoAgora()?`<a href="#" onclick="bloquearAreas();return false" style="color:#e9c46a;text-decoration:underline" title="As áreas restritas estão liberadas e bloqueiam sozinhas após ${DESBLOQ_MIN} min sem uso">🔓 Áreas liberadas — bloquear agora</a><br>`:""}<a href="#" onclick="bloquearApp();return false" style="color:#9aa3ad;text-decoration:underline">🔒 Sair</a><br><a href="#" onclick="abrirSenhasSistema();return false" style="color:#9aa3ad;text-decoration:underline">🔑 Senhas do sistema</a><br><a href="#" onclick="confirmarRestaurar();return false" style="color:#5a6270;text-decoration:underline;font-size:10px">⚠ Restaurar backup (avançado)</a><br><a href="#" onclick="abrirDiagnostico();return false" style="color:#9aa3ad;text-decoration:underline">🔎 Diagnóstico dos dados</a><br><a href="#" onclick="abrirGerenciarPermissoes();return false" style="color:#9aa3ad;text-decoration:underline">⚙ Gerenciar permissões</a><br><span style="opacity:.6">Versão do arquivo: ${APP_VERSAO}</span></div>`;nav.querySelectorAll("a.mi").forEach(a=>a.addEventListener("click",()=>{CUR=a.dataset.v;VIEWER=(CUR==="areas");buildNav();render();window.scrollTo(0,0);}));atualizarBannerIdentificacao();}
 function atualizarBannerIdentificacao(){
   const el=$("#idBanner");if(!el)return;
   el.innerHTML=_usuarioLogadoNome?"":`<div class="idbanner-bar" onclick="abrirLoginUsuario()">👤 <b>Você ainda não se identificou.</b> Clique aqui pra identificar-se com seu CPF — isso garante que fique registrado quem faz cada alteração no sistema.<span style="text-decoration:underline;white-space:nowrap">Identificar-se →</span></div>`;
