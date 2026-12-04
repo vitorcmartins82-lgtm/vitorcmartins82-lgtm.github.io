@@ -50,6 +50,7 @@
   .mapa-hd input{flex:1;border-radius:8px;border:1px solid #2d5c54;background:#123f3a;color:#fff;padding:8px 10px;font-size:13.5px}
   .mapa-hd input::placeholder{color:#9fb8b2}
   .mapa-bd{overflow:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;align-content:start}
+  .mapa-grp h4{margin:20px 0 10px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--graphite);display:inline-block;border-bottom:2px solid var(--amber);padding-bottom:4px}
   .mapa-inline{overflow:visible;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
   .mapa-sec{background:#fff;border:1px solid #e1e5df;border-radius:12px;padding:12px 12px 8px}
   .mapa-sec h4{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--graphite);border-bottom:2px solid var(--amber);padding-bottom:6px}
@@ -842,11 +843,11 @@ function esc(s){return(s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;",
 function openModal(html){modal.innerHTML=html;ov.classList.add("on");}
 function closeModal(){ov.classList.remove("on");modal.innerHTML="";}
 /* Clique fora do modal NÃO fecha mais — só fecha por ação explícita (X, Cancelar, ou Salvar), pra nunca perder dados já digitados sem querer */
-const MENU=[{v:"inicio",ic:"🏠",l:"Início"},{v:"painel",ic:"◉",l:"Painel"},{v:"avisos",ic:"🚦",l:"Está sendo feito?"},{sec:"Efetivo"},{v:"func",ic:"☰",l:"Funcionários"},{v:"frentes",ic:"🏗",l:"Frentes e áreas"},{v:"aniversariantes",ic:"🎂",l:"Aniversariantes"},{v:"experiencia",ic:"⏳",l:"Experiência"},{v:"contratacao",ic:"📈",l:"Admissões & Deslig."},{v:"ajustes",ic:"📋",l:"Ajustes adm./deslig."},{v:"mov",ic:"⇄",l:"Movimentações"},{v:"mobilizacao",ic:"🚚",l:"Mobilização"},{v:"recrutamento",ic:"🗂",l:"Recrutamento"},{v:"baixada",ic:"↩",l:"Baixada"},{v:"transportefds",ic:"🚌",l:"Transporte Fim de Semana"},{v:"valealimentacao",ic:"🍽",l:"Vale Alimentação"},{v:"ponto",ic:"◷",l:"Ponto & Ocorr."},{v:"escala",ic:"🕒",l:"Escala de turnos"},{v:"reemb",ic:"＄",l:"Fluig"},{sec:"Estrutura"},{v:"locais",ic:"⚑",l:"Locais / Rota"},{v:"mapa",ic:"🗺",l:"Mapa"},{v:"veiculos",ic:"🚌",l:"Veículos & Rotas"},{v:"abastecimento",ic:"⛽",l:"Abastecimento"},{sec:"Compras"},{v:"painelCompras",ic:"💰",l:"Painel Compras"},{v:"lancamentos",ic:"🧮",l:"Painel de Lançamentos"},{v:"aprovacoes",ic:"✅",l:"Aprovações"},{v:"pedidos",ic:"📋",l:"Pedidos"},{v:"listasemana",ic:"🗓",l:"Lista da semana"},{v:"fornecedores",ic:"🏢",l:"Fornecedores"},{v:"contratos",ic:"📄",l:"Contratos"},{v:"contasmensais",ic:"💡",l:"Contas Mensais"},{v:"custoscontratos",ic:"📊",l:"Custos de Contratos"},{v:"notasfiscais",ic:"🧾",l:"Notas Fiscais"},{v:"setores",ic:"🏷",l:"Setores"},{v:"despesas",ic:"💵",l:"Despesas"},{v:"almoxarifado",ic:"📦",l:"Almoxarifado"},{v:"almoxPedidos",ic:"🙋",l:"Pedidos de Material/EPI"},{sec:"Áreas"},{v:"areas",ic:"👁",l:"Painel Áreas"}];
+const MENU=[{v:"inicio",ic:"🏠",l:"Início"},{v:"painel",ic:"◉",l:"Painel"},{v:"avisos",ic:"🚦",l:"Está sendo feito?"},{sec:"Efetivo"},{v:"func",ic:"☰",l:"Funcionários"},{v:"frentes",ic:"🏗",l:"Frentes e áreas"},{v:"aniversariantes",ic:"🎂",l:"Aniversariantes"},{v:"experiencia",ic:"⏳",l:"Experiência"},{v:"contratacao",ic:"📈",l:"Admissões & Deslig."},{v:"ajustes",ic:"📋",l:"Ajustes adm./deslig."},{v:"mov",ic:"⇄",l:"Movimentações"},{v:"mobilizacao",ic:"🚚",l:"Mobilização"},{v:"recrutamento",ic:"📝",l:"Recrutamento"},{v:"baixada",ic:"↩",l:"Baixada"},{v:"transportefds",ic:"🚌",l:"Transporte Fim de Semana"},{v:"valealimentacao",ic:"🍽",l:"Vale Alimentação"},{v:"ponto",ic:"◷",l:"Ponto & Ocorr."},{v:"escala",ic:"🕒",l:"Escala de turnos"},{v:"reemb",ic:"＄",l:"Fluig"},{sec:"Estrutura"},{v:"locais",ic:"⚑",l:"Locais / Rota"},{v:"mapa",ic:"🗺",l:"Mapa"},{v:"veiculos",ic:"🚌",l:"Veículos & Rotas"},{v:"abastecimento",ic:"⛽",l:"Abastecimento"},{sec:"Compras"},{v:"painelCompras",ic:"💰",l:"Painel Compras"},{v:"lancamentos",ic:"🧮",l:"Painel de Lançamentos"},{v:"aprovacoes",ic:"✅",l:"Aprovações"},{v:"pedidos",ic:"📋",l:"Pedidos"},{v:"listasemana",ic:"🗓",l:"Lista da semana"},{v:"fornecedores",ic:"🏢",l:"Fornecedores"},{v:"contratos",ic:"📄",l:"Contratos"},{v:"contasmensais",ic:"💡",l:"Contas Mensais"},{v:"custoscontratos",ic:"📊",l:"Custos de Contratos"},{v:"notasfiscais",ic:"🧾",l:"Notas Fiscais"},{v:"setores",ic:"🏷",l:"Setores"},{v:"despesas",ic:"💵",l:"Despesas"},{v:"almoxarifado",ic:"📦",l:"Almoxarifado"},{v:"almoxPedidos",ic:"🙋",l:"Pedidos de Material/EPI"},{sec:"Áreas"},{v:"areas",ic:"👁",l:"Painel Áreas"}];
 const MENU_TOPO=["inicio","painel","avisos"],MENU_OCULTOS=["despesas"];
 const SETORES=[
  {id:"pessoas",nome:"Funcionários",ic:"👷",desc:"Efetivo, frentes, experiência, admissões e movimentações",telas:["func","frentes","aniversariantes","experiencia","contratacao","ajustes","mov"]},
- {id:"contratacao",nome:"Contratação",ic:"🗂",desc:"Recrutamento e mobilização",telas:["recrutamento","mobilizacao"]},
+ {id:"contratacao",nome:"Contratação",ic:"🤝",desc:"Recrutamento e mobilização",telas:["recrutamento","mobilizacao"]},
  {id:"ponto",nome:"Ponto e benefícios",ic:"🕒",desc:"Ponto, escala, baixada, vale e transporte",telas:["ponto","escala","baixada","valealimentacao","transportefds"]},
  {id:"estrutura",nome:"Estrutura e frota",ic:"🚙",desc:"Locais, mapa, veículos e abastecimento",telas:["locais","mapa","veiculos","abastecimento"]},
  {id:"compras",nome:"Compras",ic:"🛒",desc:"Pedidos, aprovações, fornecedores e almoxarifado",telas:["painelCompras","aprovacoes","pedidos","listasemana","fornecedores","setores","almoxarifado","almoxPedidos"]},
@@ -870,12 +871,16 @@ function abrirMapa(){fecharMapa();const html=mapaHtml(false);
 function mapaFiltrar(q){q=normalizaNome(q||"");document.querySelectorAll("#mapaOv .mapa-sec").forEach(sec=>{let n=0;sec.querySelectorAll("a").forEach(a=>{const ok=!q||a.dataset.busca.includes(q);a.style.display=ok?"":"none";if(ok)n++;});sec.style.display=n?"":"none";});}
 function fecharMapa(){const o=$("#mapaOv");if(o)o.remove();}
 document.addEventListener("keydown",e=>{if(e.key==="Escape")fecharMapa();});
+function tileHtml(v){const m=menuItem(v);return `<div class="stile" onclick="irTela('${v}')">${v==="aprovacoes"?`<span class="sbd">${badgeAprovacoes()}</span>`:v==="avisos"?`<span class="sbd">${badgeAvisos()}</span>`:""}<div class="sic">${m.ic}</div><b>${esc(m.l)}</b>${telaRestrita(v)?'<small>🔒 área restrita</small>':""}</div>`;}
+function todasAreasTilesHtml(exceto){const vis=_telasVisiveis;const noSetor=new Set([...MENU_TOPO,...SETORES.flatMap(x=>x.telas)]);
+  const grupos=[{id:"_ini",ic:"🏠",nome:"Início",telas:[...MENU_TOPO,...MENU.filter(m=>m.v&&!noSetor.has(m.v)).map(m=>m.v)]},...SETORES].filter(g=>g.id!==exceto);
+  return grupos.map(g=>{const ts=g.telas.filter(v=>vis.has(v));return ts.length?`<div class="mapa-grp"><h4>${g.ic} ${esc(g.nome)}</h4><div class="stiles">${ts.map(tileHtml).join("")}</div></div>`:"";}).join("");}
 function vSetorHome(){
   const st=setorDaTela(CUR);if(!st){CUR="inicio";render();return;}const ts=telasDoSetor(st);
   main.innerHTML=`<div class="head"><div><h1>${st.ic} ${esc(st.nome)}</h1><p>${esc(st.desc)}. Escolha uma área abaixo ou use as abas do topo.</p></div></div>
-   ${ts.length?`<div class="stiles">${ts.map(v=>{const m=menuItem(v);return `<div class="stile" onclick="irTela('${v}')">${v==="aprovacoes"?`<span class="sbd">${badgeAprovacoes()}</span>`:""}<div class="sic">${m.ic}</div><b>${esc(m.l)}</b>${telaRestrita(v)?'<small>🔒 área restrita</small>':""}</div>`;}).join("")}</div>`:`<div class="panel"><div class="empty"><p>Você não tem acesso a nenhuma área deste setor.</p></div></div>`}
-   <h3 style="margin:30px 0 12px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--graphite)">⊞ Todas as áreas da Central</h3>
-   <div class="mapa-bd mapa-inline" style="padding:0">${mapaHtml(true)}</div>`;
+   ${ts.length?`<div class="stiles">${ts.map(tileHtml).join("")}</div>`:`<div class="panel"><div class="empty"><p>Você não tem acesso a nenhuma área deste setor.</p></div></div>`}
+   <h3 style="margin:34px 0 4px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--graphite);border-top:1px solid #e1e5df;padding-top:20px">⊞ Todas as áreas da Central</h3>
+   ${todasAreasTilesHtml(st.id)}`;
 }
 const SECOES_PERMISSAO=MENU.filter(m=>!m.sec&&m.v!=="reemb"&&m.v!=="recrutamento"&&m.v!=="aprovacoes"&&m.v!=="avisos").map(m=>({chave:m.v,nome:m.l,desc:"",telas:[m.v]}));
 const NIVEIS_PERMISSAO=["nenhum","ver","salvar"];
@@ -1004,7 +1009,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-04.74";
+const APP_VERSAO="v2026-12-04.75";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
