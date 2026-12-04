@@ -41,6 +41,20 @@
   .stab{padding:7px 13px;border-radius:8px;background:#fff;border:1px solid #dfe3dc;color:#3d4a46;font-size:13px;cursor:pointer;white-space:nowrap;transition:.12s}
   .stab:hover{border-color:var(--amber);color:var(--graphite)}
   .stab.on{background:var(--graphite);color:#fff;border-color:var(--graphite);box-shadow:inset 0 -3px 0 var(--amber)}
+  .stabs .mapabtn{margin-left:auto;background:var(--amber);border-color:var(--amber);color:var(--graphite);font-weight:700}
+  .stabs .mapabtn:hover{background:#86c000;color:var(--graphite)}
+  .mapa-ov{position:fixed;inset:0;background:rgba(10,30,28,.35);z-index:900;display:flex;justify-content:flex-end}
+  .mapa-pn{width:min(760px,96vw);height:100vh;background:#f6f8f4;box-shadow:-8px 0 30px rgba(0,0,0,.18);display:flex;flex-direction:column;animation:mapaIn .16s ease-out}
+  @keyframes mapaIn{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
+  .mapa-hd{background:var(--graphite);color:#fff;padding:14px 18px;display:flex;gap:10px;align-items:center}
+  .mapa-hd input{flex:1;border-radius:8px;border:1px solid #2d5c54;background:#123f3a;color:#fff;padding:8px 10px;font-size:13.5px}
+  .mapa-hd input::placeholder{color:#9fb8b2}
+  .mapa-bd{overflow:auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;align-content:start}
+  .mapa-sec{background:#fff;border:1px solid #e1e5df;border-radius:12px;padding:12px 12px 8px}
+  .mapa-sec h4{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--graphite);border-bottom:2px solid var(--amber);padding-bottom:6px}
+  .mapa-sec a{display:flex;gap:8px;align-items:center;padding:7px 8px;border-radius:7px;color:#2f3b38;font-size:13.5px;cursor:pointer;text-decoration:none}
+  .mapa-sec a:hover{background:#eef8d6;color:var(--graphite)}
+  .mapa-sec a.on{background:var(--graphite);color:#fff}
   .stiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
   .stile{background:#fff;border:1px solid #e1e5df;border-radius:12px;padding:22px 14px 18px;text-align:center;cursor:pointer;transition:.12s;position:relative}
   .stile:hover{border-color:var(--amber);box-shadow:0 0 0 3px #eef8d6;transform:translateY(-1px)}
@@ -844,7 +858,16 @@ function setorAbasHtml(){
   const st=setorDaTela(CUR);if(!st)return"";const ts=telasDoSetor(st);if(!ts.length)return"";
   return `<div class="stabs"><span class="stt">${st.ic} ${esc(st.nome)}</span><span class="stab ${CUR==="s:"+st.id?"on":""}" onclick="irTela('s:${st.id}')">⊞ Todos</span>${ts.map(v=>{const m=menuItem(v);return `<span class="stab ${CUR===v?"on":""}" onclick="irTela('${v}')">${m.ic} ${esc(m.l)}${v==="aprovacoes"?badgeAprovacoes():""}</span>`;}).join("")}</div>`;
 }
-function posRender(){try{const h=setorAbasHtml();if(h&&main&&!main.querySelector(":scope > .stabs"))main.insertAdjacentHTML("afterbegin",h);}catch(e){console.error("abas",e);}bannerNuvem();}
+function posRender(){try{if(main&&!main.querySelector(":scope > .stabs")){const h=setorAbasHtml()||`<div class="stabs" style="border-bottom:none;padding-bottom:0;margin-bottom:6px"></div>`;main.insertAdjacentHTML("afterbegin",h);const bar=main.querySelector(":scope > .stabs");if(bar)bar.insertAdjacentHTML("beforeend",'<span class="stab mapabtn" onclick="abrirMapa()" title="Todas as áreas da Central, por setor">⊞ Todas as áreas</span>');}}catch(e){console.error("abas",e);}bannerNuvem();}
+function abrirMapa(){fecharMapa();const vis=_telasVisiveis;
+  const grupo=(tit,ts)=>{ts=ts.filter(v=>vis.has(v));return ts.length?`<div class="mapa-sec" data-sec><h4>${tit}</h4>${ts.map(v=>{const m=menuItem(v);return `<a class="${CUR===v?"on":""}" data-busca="${esc(normalizaNome(m.l+" "+tit))}" onclick="fecharMapa();irTela('${v}')"><span>${m.ic}</span><span>${esc(m.l)}${v==="aprovacoes"?badgeAprovacoes():v==="avisos"?badgeAvisos():""}${telaRestrita(v)?' <small style="opacity:.6">🔒</small>':""}</span></a>`;}).join("")}</div>`:"";};
+  const noSetor=new Set([...MENU_TOPO,...SETORES.flatMap(x=>x.telas)]);
+  const html=grupo("🏠 Início",[...MENU_TOPO,...MENU.filter(m=>m.v&&!noSetor.has(m.v)).map(m=>m.v)])+SETORES.map(st=>grupo(st.ic+" "+esc(st.nome),st.telas)).join("");
+  document.body.insertAdjacentHTML("beforeend",`<div class="mapa-ov" id="mapaOv" onclick="if(event.target===this)fecharMapa()"><div class="mapa-pn"><div class="mapa-hd"><b style="white-space:nowrap">⊞ Todas as áreas</b><input id="mapaBusca" placeholder="🔎 procurar (ex.: fluig, ponto, notas)" oninput="mapaFiltrar(this.value)"><button class="btn btn-g btn-sm" onclick="fecharMapa()" style="background:#fff">✕</button></div><div class="mapa-bd">${html}</div></div></div>`);
+  setTimeout(()=>{const i=$("#mapaBusca");if(i)i.focus();},50);}
+function mapaFiltrar(q){q=normalizaNome(q||"");document.querySelectorAll("#mapaOv .mapa-sec").forEach(sec=>{let n=0;sec.querySelectorAll("a").forEach(a=>{const ok=!q||a.dataset.busca.includes(q);a.style.display=ok?"":"none";if(ok)n++;});sec.style.display=n?"":"none";});}
+function fecharMapa(){const o=$("#mapaOv");if(o)o.remove();}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")fecharMapa();});
 function vSetorHome(){
   const st=setorDaTela(CUR);if(!st){CUR="inicio";render();return;}const ts=telasDoSetor(st);
   main.innerHTML=`<div class="head"><div><h1>${st.ic} ${esc(st.nome)}</h1><p>${esc(st.desc)}. Escolha uma área abaixo ou use as abas do topo.</p></div></div>
@@ -977,7 +1000,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-03.72";
+const APP_VERSAO="v2026-12-04.73";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
