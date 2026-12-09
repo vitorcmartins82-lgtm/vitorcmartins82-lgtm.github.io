@@ -513,7 +513,28 @@ function finalizaFetch(table,all,puladas){
   try{_tamTab[table]=Math.round(JSON.stringify(all).length/1024);}catch(e){}
   return all;
 }
-async function syncCfg(){if(!SUPA.url||!AUTH)return;try{await fetch(`${SUPA.url}/rest/v1/cfg`,{method:"POST",headers:supaHeaders({"Prefer":"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify({id:"cfg",data:DB.cfg})});}catch(e){console.error("Supabase cfg falhou",e);}}
+/* Configurações: grava SÓ os itens que mudaram neste navegador, por cima do que está na nuvem agora.
+   Assim uma cópia velha num computador não apaga liberações, acessos da Sede etc. que outra pessoa salvou. */
+let _cfgBase=null,_cfgFila=Promise.resolve();
+const _cfgJ=v=>JSON.stringify(v===undefined?null:v);
+function syncCfg(){_cfgFila=_cfgFila.then(_syncCfgAgora,_syncCfgAgora);return _cfgFila;}
+async function _syncCfgAgora(){
+  if(!SUPA.url||!AUTH)return;
+  if(!_cfgBase){toast("⚠ Configuração não enviada à nuvem: ela ainda não foi carregada neste navegador. Clique em 🔄 Atualizar e faça de novo.");return;}
+  try{
+    const mud={};new Set([...Object.keys(DB.cfg||{}),...Object.keys(_cfgBase)]).forEach(k=>{if(_cfgJ(DB.cfg[k])!==_cfgJ(_cfgBase[k]))mud[k]=DB.cfg[k];});
+    if(!Object.keys(mud).length)return;
+    const r=await fetch(`${SUPA.url}/rest/v1/cfg?select=data&id=eq.cfg`,{headers:supaHeaders()});
+    if(!r.ok)throw new Error("leitura "+r.status);
+    const rows=await r.json(),nuvem=(rows[0]&&rows[0].data)||{},final={...nuvem};
+    Object.keys(mud).forEach(k=>{if(mud[k]===undefined)delete final[k];else final[k]=mud[k];});
+    const w=await fetch(`${SUPA.url}/rest/v1/cfg`,{method:"POST",headers:supaHeaders({"Prefer":"resolution=merge-duplicates,return=minimal"}),body:JSON.stringify({id:"cfg",data:final})});
+    if(!w.ok)throw new Error("gravação "+w.status);
+    _cfgBase=JSON.parse(JSON.stringify(final));
+    Object.keys(final).forEach(k=>{if(!(k in mud))DB.cfg[k]=final[k];});
+    try{localStorage.setItem("obra:cfg",JSON.stringify(DB.cfg));}catch(e){}
+  }catch(e){console.error("Supabase cfg falhou",e);toast("⚠ Não consegui salvar a configuração na nuvem. Tente de novo.");}
+}
 let _nuvemOk=null;
 async function loadFromSupabase(mostrarToast,apenas){if(!SUPA.url||!AUTH)return;if(_pendingWrites>0){setTimeout(()=>loadFromSupabase(mostrarToast,apenas),800);return;}if(_carregando){if(mostrarToast)toast("Já está atualizando — aguarde um instante.");return;}_carregando=true;_ultimaTentativaTs=Date.now();try{const falhas=[];let falhasSeguidas=0,suspeitaGeral=false;for(const k of (apenas||KEYS)){const arr=await dbFetchTableComRetry(k);
       if(arr===null){
@@ -535,7 +556,7 @@ async function loadFromSupabase(mostrarToast,apenas){if(!SUPA.url||!AUTH)return;
         final=arr.filter(o=>pend.get(String(o.id))!=="del");
         pend.forEach((tipo,id)=>{if(tipo==="up"){const loc=(DB[k]||[]).find(o=>String(o.id)===id);if(loc){const i=final.findIndex(o=>String(o.id)===id);if(i>=0)final[i]=loc;else final.push(loc);}}});
       }
-      DB[k]=final;_lastSynced[k]=new Map(arr.map(o=>[String(o.id),JSON.stringify(o)]));try{localStorage.setItem("obra:"+k,JSON.stringify(final));}catch(e){}}const res=apenas?{ok:false}:await fetch(`${SUPA.url}/rest/v1/cfg?select=data&id=eq.cfg`,{headers:supaHeaders()});if(res.ok){const rows=await res.json();if(rows.length){DB.cfg={...CFG_DEFAULT,...rows[0].data};try{localStorage.setItem("obra:cfg",JSON.stringify(DB.cfg));}catch(e){}}}if(_usuarioLogadoId==="__emergencia__"&&DB.func.length>0&&!falhas.includes("func")){_usuarioLogadoId="";_usuarioLogadoNome="";try{sessionStorage.removeItem("obra_usuario");}catch(e){}toast("A lista de funcionários voltou — identifique-se com o seu CPF.");}
+      DB[k]=final;_lastSynced[k]=new Map(arr.map(o=>[String(o.id),JSON.stringify(o)]));try{localStorage.setItem("obra:"+k,JSON.stringify(final));}catch(e){}}const res=apenas?{ok:false}:await fetch(`${SUPA.url}/rest/v1/cfg?select=data&id=eq.cfg`,{headers:supaHeaders()});if(res.ok){const rows=await res.json();if(rows.length){DB.cfg={...CFG_DEFAULT,...rows[0].data};_cfgBase=JSON.parse(JSON.stringify(DB.cfg));}else{_cfgBase={...DB.cfg};}if(rows.length){try{localStorage.setItem("obra:cfg",JSON.stringify(DB.cfg));}catch(e){}}}if(_usuarioLogadoId==="__emergencia__"&&DB.func.length>0&&!falhas.includes("func")){_usuarioLogadoId="";_usuarioLogadoNome="";try{sessionStorage.removeItem("obra_usuario");}catch(e){}toast("A lista de funcionários voltou — identifique-se com o seu CPF.");}
       _ultimaCargaTs=Date.now();_tabelasFalharam=apenas?_tabelasFalharam.filter(t=>!apenas.includes(t)).concat(falhas):falhas;_nuvemOk=_tabelasFalharam.length===0;buildNav();render();if(pendenciasNuvem()>0)setTimeout(reenviarPendencias,1200);if(falhas.length&&!apenas)toast("⚠ A nuvem não respondeu para: "+falhas.map(t=>(NOMES_TABELAS[t]||t)+descErroTab(t)).join(", ")+". Mostrando o que está salvo neste navegador (pode estar incompleto).");else if(mostrarToast)toast("Dados atualizados da nuvem.");}catch(e){console.error("Falha ao carregar do Supabase, usando dados locais.",e);_nuvemOk=false;buildNav();if(mostrarToast)toast("Sem conexão — usando dados locais.");}finally{_carregando=false;}}
 let DB={func:[],locais:[],mov:[],faltas:[],ferias:[],baixadas:[],reemb:[],veiculos:[],rotas:[],abastecimentos:[],mobilizacoes:[],vagas:[],compras_setores:[],compras_pedidos:[],compras_despesas:[],compras_estoque:[],compras_contratos:[],compras_notas:[],compras_estoque_mov:[],compras_fornecedores:[],almox_pedidos:[],vagas_abertas:[],cfg:{...CFG_DEFAULT}};
 let MEM={};
@@ -1018,7 +1039,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-09.78";
+const APP_VERSAO="v2026-12-09.79";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
