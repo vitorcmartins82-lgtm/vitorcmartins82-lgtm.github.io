@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0f413e">
-<link rel="icon" type="image/svg+xml" href="icon.svg?v=87">
-<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png?v=87">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=87">
-<link rel="manifest" href="manifest.webmanifest?v=87">
+<link rel="icon" type="image/svg+xml" href="icon.svg?v=88">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png?v=88">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=88">
+<link rel="manifest" href="manifest.webmanifest?v=88">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1211,7 +1211,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-11.87";
+const APP_VERSAO="v2026-12-11.88";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
