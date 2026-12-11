@@ -164,10 +164,54 @@
     .nav a.mi.on{border-left:none;border-bottom-color:var(--amber)}
     .nav a.mi span.lbl{display:none}
     .nav a.mi .ic{font-size:19px}
-    .main{padding:18px 16px 60px}
+    .main{padding:12px 12px 70px}
     .head h1{font-size:20px} .row2,.row3{grid-template-columns:1fr}
     .tblwrap{overflow-x:auto}
+    /* ---- celular: menu com nome embaixo do ícone, fixo no topo ---- */
+    .nav{position:sticky;top:0;z-index:60;padding:0;gap:0;scrollbar-width:none}
+    .nav::-webkit-scrollbar{display:none}
+    .nav a.mi,.nav a.mimais{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:66px;padding:7px 6px 6px!important;flex:0 0 auto}
+    .nav a.mi span.lbl,.nav a.mimais span.lbl{display:block!important;font-size:10px;line-height:1.15;max-width:76px;white-space:normal;text-align:center;opacity:.9}
+    .nav a.mi span.lbl .tag,.nav a.mi span.lbl .badge{display:none}
+    .nav a.mi .ic,.nav a.mimais .ic{font-size:18px}
+    .nav > div[onclick]{margin:6px!important;padding:6px 8px!important;font-size:11px!important;white-space:nowrap;align-self:center;flex:0 0 auto;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+    .nav > div[onclick] span:last-child:not(:first-child){display:none}
+    .nav > div[onclick] span{font-size:11px!important}
+    /* cabeçalho e botões mais compactos */
+    .head{gap:10px;margin-bottom:12px}
+    .head .btn,.toolbar .btn,.stabs .stab{padding:7px 11px;font-size:13px}
+    .toolbar{gap:8px}
+    .toolbar>input,.toolbar>select{flex:1 1 100%;min-width:0}
+    .stabs{gap:5px;margin-bottom:10px;padding-bottom:8px;overflow-x:auto;flex-wrap:nowrap}
+    .stabs .stab{white-space:nowrap;flex:0 0 auto}
+    .panel h2{font-size:15px}
+    #idBanner > *{padding:8px 12px!important;font-size:12.5px!important}
+    /* formulários ocupam a tela toda */
+    .ov{padding:0!important;align-items:stretch}
+    .modal{max-width:100%!important;border-radius:0!important;min-height:100dvh;display:flex;flex-direction:column}
+    .modal .modal-b{flex:1}
+    .modal .modal-f{position:sticky;bottom:0;background:var(--card);z-index:2}
+    input,select,textarea{font-size:16px!important} /* evita o zoom automático do iPhone */
+    /* tabelas viram cartões */
+    table.tbl.mcard thead{display:none}
+    table.tbl.mcard,table.tbl.mcard tbody,table.tbl.mcard tfoot,table.tbl.mcard tr{display:block;width:100%}
+    table.tbl.mcard tr{background:#fff;border:1px solid #e3e8ef;border-radius:10px;margin:0 0 10px;padding:8px 12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+    table.tbl.mcard td{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border:none!important;padding:4px 0!important;text-align:right!important;min-height:0;white-space:normal!important;width:auto!important}
+    table.tbl.mcard td::before{content:attr(data-label);flex:0 0 38%;max-width:38%;text-align:left;font-size:10.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding-top:2px}
+    table.tbl.mcard td[data-label=""]::before,table.tbl.mcard td.mc-tit::before{display:none}
+    table.tbl.mcard td.mc-tit{justify-content:flex-start;text-align:left!important;font-size:14.5px;padding-bottom:6px!important;border-bottom:1px solid #f0f2ee!important;margin-bottom:4px}
+    table.tbl.mcard td[colspan]{display:block;text-align:left!important}
+    table.tbl.mcard td:empty,table.tbl.mcard td.mc-esc{display:none!important}
+    table.tbl.mcard tr{display:flex!important;flex-direction:column}
+    table.tbl.mcard td.mc-tit{order:-1}
+    .toolbar.mf-seg:not(.aberto){display:none!important}
+    .toolbar.mfilt:not(.aberto)>select,.toolbar.mfilt:not(.aberto)>input:not([type=text]):not([type=search]):not(.mf-keep),.toolbar.mfilt:not(.aberto)>label,.toolbar.mfilt:not(.aberto)>span,.toolbar.mfilt:not(.aberto)>.mf-hide{display:none!important}
+    .toolbar .mf-btn{display:inline-flex!important}
+    .maismenu a{color:#1c4f3a!important;font-weight:600}
+    table.tbl.mcard td input,table.tbl.mcard td select{max-width:62%}
+    .tblwrap:has(> table.tbl.mcard){overflow:visible;border:none;background:transparent;box-shadow:none}
   }
+  .nav a.mimais,.toolbar .mf-btn{display:none}
 .frgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;align-items:start}
 .frcard{background:var(--card);border:1px solid #e3e8ef;border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
 .frcard.foco{outline:3px solid var(--amber)}
@@ -885,6 +929,46 @@ const main=$("#main"),ov=$("#ov"),modal=$("#modal");
 let CUR="painel",VIEWER=false,_leafletMap=null;
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2400);}
 function esc(s){return(s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+/* ===== CELULAR: menu "Mais" e tabelas em cartões ===== */
+function ehCelular(){return window.matchMedia&&window.matchMedia("(max-width:820px)").matches;}
+function abrirMenuMais(){const f=document.querySelector("#nav .foot");openModal(`<div class="modal-h"><h3>⋯ Mais opções</h3><button class="x" onclick="closeModal()">×</button></div><div class="modal-b maismenu" style="font-size:15px;line-height:2.1">${_usuarioLogadoNome?`<div>👤 <b>${esc(_usuarioLogadoNome)}</b> · <a href="#" onclick="closeModal();abrirLoginUsuario();return false">trocar</a></div>`:`<div><a href="#" onclick="closeModal();abrirLoginUsuario();return false">👤 Identificar-se</a></div>`}<div><a href="#" onclick="closeModal();abrirMapa();return false">⊞ Todas as áreas</a></div>${f?f.innerHTML:""}</div><div class="modal-f"><button class="btn btn-g" onclick="closeModal()">Fechar</button></div>`);}
+function mobTabelas(raiz){
+  if(!raiz||!ehCelular())return;
+  raiz.querySelectorAll("table.tbl:not([data-mc])").forEach(t=>{
+    t.setAttribute("data-mc","1");
+    if(t.classList.contains("nocard")||t.closest(".nocard"))return;
+    const ths=[...t.querySelectorAll("thead tr:last-child th")].map(th=>th.textContent.replace(/\s+/g," ").trim());
+    if(ths.length<3)return;
+    t.classList.add("mcard");
+    const ehNum=h=>/^(n[º°o.]?|#|item nº)$/i.test(h);
+    let tit=ths.findIndex(h=>/nome|item|fornecedor|descri|funcion|pessoa|colaborador|empresa|contrato|pedido|local|ve[ií]culo/i.test(h));
+    if(tit<0)tit=ths.findIndex(h=>h&&!ehNum(h));if(tit<0)tit=0;
+    t.querySelectorAll("tbody tr,tfoot tr").forEach(tr=>{let col=0;[...tr.children].forEach(td=>{const span=+td.getAttribute("colspan")||1;
+      if(span>1&&tr.children.length===1){td.setAttribute("data-label","");}
+      else{const h=ths[col]||"";td.setAttribute("data-label",h);
+        if(col===tit)td.classList.add("mc-tit");
+        else if(ehNum(h)||(!h&&!td.querySelector("button,a,input,select,textarea")&&(td.textContent||"").trim().length<=3))td.classList.add("mc-esc");}
+      col+=span;});});
+  });
+}
+window._mfAberto=window._mfAberto||{};
+function mobFiltros(raiz){
+  if(!raiz||!ehCelular())return;
+  raiz.querySelectorAll(".toolbar:not([data-mf])").forEach((tb,idx)=>{tb.setAttribute("data-mf","1");
+    const n=tb.querySelectorAll(":scope>select,:scope>input[type=date],:scope>input[type=month],:scope>input[type=number]").length;if(n<2)return;
+    const ant=tb.previousElementSibling;
+    if(ant&&ant.classList.contains("mfilt")&&ant._mfK){tb.classList.add("mfilt","mf-seg");tb._mfK=ant._mfK;if(window._mfAberto[ant._mfK])tb.classList.add("aberto");return;}
+    tb.classList.add("mfilt");const k=CUR+":"+idx;tb._mfK=k;if(window._mfAberto[k])tb.classList.add("aberto");
+    const b=document.createElement("button");b.type="button";b.className="btn btn-g mf-btn";b.textContent=(tb.classList.contains("aberto")?"▴ Esconder filtros":"⚙ Filtros");
+    b.onclick=()=>{const ab=tb.classList.toggle("aberto");window._mfAberto[k]=ab;b.textContent=ab?"▴ Esconder filtros":"⚙ Filtros";let x=tb.nextElementSibling;while(x&&x.classList&&x.classList.contains("mf-seg")){x.classList.toggle("aberto",ab);x=x.nextElementSibling;}};
+    tb.appendChild(b);});
+}
+(function(){let tm=null;const go=()=>{tm=null;mobTabelas(document.getElementById("main"));mobTabelas(document.getElementById("modal"));mobFiltros(document.getElementById("main"));};
+  const ob=new MutationObserver(()=>{if(!tm)tm=setTimeout(go,60);});
+  window.addEventListener("load",()=>{["main","modal"].forEach(id=>{const el=document.getElementById(id);if(el)ob.observe(el,{childList:true,subtree:true});});go();});
+  let w=window.innerWidth;window.addEventListener("resize",()=>{if((w>820)!==(window.innerWidth>820)){w=window.innerWidth;document.querySelectorAll("table.tbl[data-mc]").forEach(t=>{t.removeAttribute("data-mc");t.classList.remove("mcard");});go();}});
+})();
 function openModal(html){modal.innerHTML=html;ov.classList.add("on");}
 function closeModal(){ov.classList.remove("on");modal.innerHTML="";}
 /* Clique fora do modal NÃO fecha mais — só fecha por ação explícita (X, Cancelar, ou Salvar), pra nunca perder dados já digitados sem querer */
@@ -1056,7 +1140,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-09.84";
+const APP_VERSAO="v2026-12-11.85";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -1071,7 +1155,8 @@ function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===tru
     const topo=MENU_TOPO.filter(v=>vis.has(v)).map(v=>item(menuItem(v))).join("");
     const sets=SETORES.filter(st=>telasDoSetor(st).length).map(st=>`<a class="mi ${stCur&&stCur.id===st.id?'on':''}" data-v="s:${st.id}"><span class="ic">${st.ic}</span><span class="lbl">${st.nome}${st.telas.includes("aprovacoes")&&vis.has("aprovacoes")?badgeAprovacoes():""}</span></a>`).join("");
     const noSetor=new Set([...MENU_TOPO,...SETORES.flatMap(x=>x.telas)]);const outros=MENU.filter(m=>m.v&&vis.has(m.v)&&!noSetor.has(m.v)).map(item).join("");
-    return topo+(sets?`<div class="sec">Setores</div><a class="mi ${CUR==="s:"?'on':''}" data-v="s:"><span class="ic">⊞</span><span class="lbl">Principal (todos)</span></a>`+sets:"")+(outros?`<div class="sec">Áreas</div>`+outros:"");})()+`<div class="foot">${statusTxt}${SUPA.url?' · <a href="#" onclick="loadFromSupabase(true);return false" style="color:#9aa3ad;text-decoration:underline">🔄 Atualizar</a>':""}${SUPA.url?`<br><span style="opacity:.9">Atualizar sozinho: <select onchange="setModoAtualizacao(this.value)" style="background:#1a2733;color:#cdd3da;border:1px solid #33414f;border-radius:4px;font-size:11px"><option value="15" ${modoAtualizacao()==="15"?"selected":""}>a cada 15 min</option><option value="30" ${modoAtualizacao()==="30"?"selected":""}>a cada 30 min</option><option value="manual" ${modoAtualizacao()==="manual"?"selected":""}>só manual</option></select></span>`:""}<br>Backup na tela Painel.<br>${desbloqueadoAgora()?`<a href="#" onclick="bloquearAreas();return false" style="color:#e9c46a;text-decoration:underline" title="As áreas restritas estão liberadas e bloqueiam sozinhas após ${DESBLOQ_MIN} min sem uso">🔓 Áreas liberadas — bloquear agora</a><br>`:""}<a href="#" onclick="bloquearApp();return false" style="color:#9aa3ad;text-decoration:underline">🔒 Sair</a><br><a href="#" onclick="abrirSenhasSistema();return false" style="color:#9aa3ad;text-decoration:underline">🔑 Senhas do sistema</a><br><a href="#" onclick="confirmarRestaurar();return false" style="color:#5a6270;text-decoration:underline;font-size:10px">⚠ Restaurar backup (avançado)</a><br><a href="#" onclick="abrirDiagnostico();return false" style="color:#9aa3ad;text-decoration:underline">🔎 Diagnóstico dos dados</a><br><a href="#" onclick="abrirGerenciarPermissoes();return false" style="color:#9aa3ad;text-decoration:underline">⚙ Gerenciar permissões</a><br><span style="opacity:.6">Versão do arquivo: ${APP_VERSAO}</span></div>`;nav.querySelectorAll("a.mi").forEach(a=>a.addEventListener("click",()=>{CUR=a.dataset.v;VIEWER=(CUR==="areas");buildNav();render();window.scrollTo(0,0);}));atualizarBannerIdentificacao();}
+    const mais=`<a class="mimais" onclick="abrirMenuMais()" style="cursor:pointer"><span class="ic">⋯</span><span class="lbl">Mais</span></a>`;
+    return topo+(sets?`<div class="sec">Setores</div><a class="mi ${CUR==="s:"?'on':''}" data-v="s:"><span class="ic">⊞</span><span class="lbl">Principal (todos)</span></a>`+sets:"")+(outros?`<div class="sec">Áreas</div>`+outros:"")+mais;})()+`<div class="foot">${statusTxt}${SUPA.url?' · <a href="#" onclick="loadFromSupabase(true);return false" style="color:#9aa3ad;text-decoration:underline">🔄 Atualizar</a>':""}${SUPA.url?`<br><span style="opacity:.9">Atualizar sozinho: <select onchange="setModoAtualizacao(this.value)" style="background:#1a2733;color:#cdd3da;border:1px solid #33414f;border-radius:4px;font-size:11px"><option value="15" ${modoAtualizacao()==="15"?"selected":""}>a cada 15 min</option><option value="30" ${modoAtualizacao()==="30"?"selected":""}>a cada 30 min</option><option value="manual" ${modoAtualizacao()==="manual"?"selected":""}>só manual</option></select></span>`:""}<br>Backup na tela Painel.<br>${desbloqueadoAgora()?`<a href="#" onclick="bloquearAreas();return false" style="color:#e9c46a;text-decoration:underline" title="As áreas restritas estão liberadas e bloqueiam sozinhas após ${DESBLOQ_MIN} min sem uso">🔓 Áreas liberadas — bloquear agora</a><br>`:""}<a href="#" onclick="bloquearApp();return false" style="color:#9aa3ad;text-decoration:underline">🔒 Sair</a><br><a href="#" onclick="abrirSenhasSistema();return false" style="color:#9aa3ad;text-decoration:underline">🔑 Senhas do sistema</a><br><a href="#" onclick="confirmarRestaurar();return false" style="color:#5a6270;text-decoration:underline;font-size:10px">⚠ Restaurar backup (avançado)</a><br><a href="#" onclick="abrirDiagnostico();return false" style="color:#9aa3ad;text-decoration:underline">🔎 Diagnóstico dos dados</a><br><a href="#" onclick="abrirGerenciarPermissoes();return false" style="color:#9aa3ad;text-decoration:underline">⚙ Gerenciar permissões</a><br><span style="opacity:.6">Versão do arquivo: ${APP_VERSAO}</span></div>`;nav.querySelectorAll("a.mi").forEach(a=>a.addEventListener("click",()=>{CUR=a.dataset.v;VIEWER=(CUR==="areas");buildNav();render();window.scrollTo(0,0);}));atualizarBannerIdentificacao();}
 function atualizarBannerIdentificacao(){
   const el=$("#idBanner");if(!el)return;
   el.innerHTML=_usuarioLogadoNome?"":`<div class="idbanner-bar" onclick="abrirLoginUsuario()">👤 <b>Você ainda não se identificou.</b> Clique aqui pra identificar-se com seu CPF — isso garante que fique registrado quem faz cada alteração no sistema.<span style="text-decoration:underline;white-space:nowrap">Identificar-se →</span></div>`;
