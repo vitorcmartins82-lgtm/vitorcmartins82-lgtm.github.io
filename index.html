@@ -3,6 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f413e">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Central da Obra">
 <title>Central da Obra — GM.MG.00083 — Priner</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
@@ -208,10 +217,22 @@
     .toolbar.mfilt:not(.aberto)>select,.toolbar.mfilt:not(.aberto)>input:not([type=text]):not([type=search]):not(.mf-keep),.toolbar.mfilt:not(.aberto)>label,.toolbar.mfilt:not(.aberto)>span,.toolbar.mfilt:not(.aberto)>.mf-hide{display:none!important}
     .toolbar .mf-btn{display:inline-flex!important}
     .maismenu a{color:#1c4f3a!important;font-weight:600}
+    .stiles,.stiles.big{grid-template-columns:1fr 1fr!important;gap:10px!important}
+    .stile,.stiles.big .stile{min-height:0!important;padding:16px 10px 14px!important}
+    .stiles .sic,.stiles.big .sic{font-size:34px!important;margin-bottom:8px!important}
+    .stile b{font-size:14px}.stile small{font-size:11.5px;line-height:1.3}
+    .head h1 svg.ico{display:none}
     table.tbl.mcard td input,table.tbl.mcard td select{max-width:62%}
     .tblwrap:has(> table.tbl.mcard){overflow:visible;border:none;background:transparent;box-shadow:none}
   }
   .nav a.mimais,.toolbar .mf-btn{display:none}
+  svg.ico{width:1.1em;height:1.1em;vertical-align:-.2em;flex:0 0 auto;display:inline-block}
+  .nav a.mi .ic,.nav a.mimais .ic{display:inline-flex;align-items:center;justify-content:center;opacity:.85}
+  .nav a.mi.on .ic,.nav a.mi:hover .ic{opacity:1;color:#97d700}
+  .sic{color:#1c4f3a;display:flex;justify-content:center}
+  .sic svg.ico{width:.62em;height:.62em;padding:.24em;background:#eef6dc;border-radius:.42em;box-sizing:content-box;stroke-width:1.8}
+  .stab svg.ico,.mapa-grp h4 svg.ico,.inlnk svg.ico{color:#1c4f3a}
+  .stab.on svg.ico{color:inherit}
 .frgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;align-items:start}
 .frcard{background:var(--card);border:1px solid #e3e8ef;border-radius:12px;box-shadow:var(--shadow);overflow:hidden}
 .frcard.foco{outline:3px solid var(--amber)}
@@ -981,6 +1002,56 @@ const SETORES=[
  {id:"estrutura",nome:"Estrutura e frota",ic:"🚙",desc:"Locais, mapa, veículos e abastecimento",telas:["locais","mapa","veiculos","abastecimento"]},
  {id:"compras",nome:"Compras",ic:"🛒",desc:"Pedidos, aprovações, fornecedores e almoxarifado",telas:["painelCompras","aprovacoes","pedidos","listasemana","fornecedores","setores","almoxarifado","almoxPedidos"]},
  {id:"financeiro",nome:"Financeiro",ic:"💰",desc:"Lançamentos, notas, contratos, contas e Fluig",telas:["lancamentos","notasfiscais","contratos","contasmensais","custoscontratos","reemb"]}];
+/* ícones desenhados (no lugar dos emojis) — mesmo traço em todo o menu */
+const ICO_P={
+ inicio:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+ painel:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+ avisos:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+ func:'<circle cx="9" cy="7" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M22 21v-1a5 5 0 0 0-4-4.9"/>',
+ frentes:'<path d="M2 18h20"/><path d="M4 18v-2a8 8 0 0 1 16 0v2"/><path d="M10 8V5h4v3"/><path d="M12 8v4"/>',
+ aniversariantes:'<path d="M4 21h16"/><path d="M5 21v-8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8"/><path d="M5 15c2 1.5 3.5 1.5 5 0s3.5-1.5 5 0 3 1.5 4 0"/><path d="M12 11V7"/><path d="M12 4.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5z"/>',
+ experiencia:'<path d="M6 2h12"/><path d="M6 22h12"/><path d="M7 2v4a5 5 0 0 0 10 0V2"/><path d="M7 22v-4a5 5 0 0 1 10 0v4"/>',
+ contratacao:'<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+ ajustes:'<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2h6v4H9z"/><path d="m9 13 2 2 4-4"/>',
+ mov:'<path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/>',
+ mobilizacao:'<path d="M1 6h13v10H1z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="5.5" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>',
+ recrutamento:'<circle cx="9" cy="7" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6"/><path d="M16 11h6"/>',
+ baixada:'<path d="M3 11 12 4l9 7"/><path d="M6 10v10h12V10"/><path d="M15 15h-5"/><path d="m12 12-2.5 3 2.5 3"/>',
+ transportefds:'<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16"/><path d="M8 18v3"/><path d="M16 18v3"/><circle cx="8" cy="14.5" r=".6"/><circle cx="16" cy="14.5" r=".6"/>',
+ valealimentacao:'<path d="M4 3v7a3 3 0 0 0 3 3v8"/><path d="M10 3v7a3 3 0 0 1-3 3"/><path d="M7 3v6"/><path d="M17 21V3c-2.5 1-4 4-4 8h4"/>',
+ ponto:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ escala:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18"/><path d="M8 2v4"/><path d="M16 2v4"/><path d="M8 13h2v2H8zM14 13h2v2h-2zM8 17h2"/>',
+ reemb:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4"/><path d="M18 10v4"/>',
+ locais:'<path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+ mapa:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15"/><path d="M15 6v15"/>',
+ veiculos:'<path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><path d="M3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/>',
+ abastecimento:'<path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16"/><path d="M3 21h13"/><path d="M7 8h5"/><path d="M15 10h2a2 2 0 0 1 2 2v4a1.5 1.5 0 0 0 3 0V8l-3-3"/>',
+ painelCompras:'<path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/><path d="M10 13h4"/>',
+ lancamentos:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8v4H8z"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+ aprovacoes:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+ pedidos:'<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2h6v4H9z"/><path d="M9 11h6M9 15h6M9 19h3"/>',
+ listasemana:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M7 13h10M7 17h6"/>',
+ fornecedores:'<path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/><path d="M16 9h2a2 2 0 0 1 2 2v10"/><path d="M2 21h20"/><path d="M8 7h4M8 11h4M8 15h4"/>',
+ contratos:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/>',
+ contasmensais:'<path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',
+ custoscontratos:'<path d="M3 21h18"/><rect x="5" y="11" width="3" height="7" rx="1"/><rect x="10.5" y="6" width="3" height="12" rx="1"/><rect x="16" y="13" width="3" height="5" rx="1"/>',
+ notasfiscais:'<path d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
+ setores:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+ despesas:'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M12 9v6"/><path d="M14 10.5c0-.8-.9-1.5-2-1.5s-2 .7-2 1.5.9 1.2 2 1.5 2 .7 2 1.5-.9 1.5-2 1.5-2-.7-2-1.5"/>',
+ almoxarifado:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/>',
+ almoxPedidos:'<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/><path d="M16.5 5.5 7.5 10.5"/>',
+ areas:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ "s:pessoas":'<circle cx="9" cy="7" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M22 21v-1a5 5 0 0 0-4-4.9"/>',
+ "s:contratacao":'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>',
+ "s:ponto":'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ "s:estrutura":'<path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><path d="M3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 17h6"/>',
+ "s:compras":'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 7H6"/>',
+ "s:financeiro":'<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M21 10h-5a2 2 0 0 0 0 4h5z"/><path d="M3 7h16"/>',
+ "s:":'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'
+};
+function ico(k){const p=ICO_P[k];return p?`<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`:"";}
+MENU.forEach(m=>{if(m.v&&ICO_P[m.v])m.ic=ico(m.v);});
+SETORES.forEach(st=>{if(ICO_P["s:"+st.id])st.ic=ico("s:"+st.id);});
 function setorDaTela(v){if(String(v||"").startsWith("s:"))return v==="s:"?null:(SETORES.find(x=>x.id===v.slice(2))||null);return SETORES.find(x=>x.telas.includes(v))||null;}
 let _telasVisiveis=new Set();
 function telasDoSetor(st){return st.telas.filter(v=>_telasVisiveis.has(v));}
@@ -1006,7 +1077,7 @@ function todasAreasTilesHtml(exceto){const vis=_telasVisiveis;const noSetor=new 
   return grupos.map(g=>{const ts=g.telas.filter(v=>vis.has(v));return ts.length?`<div class="mapa-grp"><h4>${g.ic} ${esc(g.nome)}</h4><div class="stiles">${ts.map(tileHtml).join("")}</div></div>`:"";}).join("");}
 function vSetorHome(){
   if(CUR==="s:"){const sets=SETORES.filter(st=>telasDoSetor(st).length);
-    main.innerHTML=`<div class="head"><div><p class="migalha">Principal</p><h1>⊞ Central da Obra</h1><p>Escolha um setor.</p></div></div>
+    main.innerHTML=`<div class="head"><div><p class="migalha">Principal</p><h1>Central da Obra</h1><p>Escolha um setor.</p></div></div>
      <div class="stiles big">${sets.map(st=>{const n=telasDoSetor(st).length,ap=st.telas.includes("aprovacoes")&&_telasVisiveis.has("aprovacoes")?badgeAprovacoes():"";return `<div class="stile" onclick="irTela('s:${st.id}')">${ap?`<span class="sbd">${ap}</span>`:""}<div class="sic">${st.ic}</div><b>${esc(st.nome)}</b><small>${esc(st.desc)}</small><small style="color:var(--amber-d);font-weight:700;margin-top:8px">${n} área${n>1?"s":""}</small></div>`;}).join("")}</div>`;return;}
   const st=setorDaTela(CUR);if(!st){CUR="inicio";render();return;}const ts=telasDoSetor(st);
   main.innerHTML=`<div class="head"><div><p class="migalha"><a onclick="irTela('s:')">🏠 Principal</a> &nbsp;›&nbsp; ${esc(st.nome)}</p><h1>${st.ic} ${esc(st.nome)}</h1><p>${esc(st.desc)}.</p></div></div>
@@ -1140,7 +1211,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-11.85";
+const APP_VERSAO="v2026-12-11.86";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -1155,8 +1226,8 @@ function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===tru
     const topo=MENU_TOPO.filter(v=>vis.has(v)).map(v=>item(menuItem(v))).join("");
     const sets=SETORES.filter(st=>telasDoSetor(st).length).map(st=>`<a class="mi ${stCur&&stCur.id===st.id?'on':''}" data-v="s:${st.id}"><span class="ic">${st.ic}</span><span class="lbl">${st.nome}${st.telas.includes("aprovacoes")&&vis.has("aprovacoes")?badgeAprovacoes():""}</span></a>`).join("");
     const noSetor=new Set([...MENU_TOPO,...SETORES.flatMap(x=>x.telas)]);const outros=MENU.filter(m=>m.v&&vis.has(m.v)&&!noSetor.has(m.v)).map(item).join("");
-    const mais=`<a class="mimais" onclick="abrirMenuMais()" style="cursor:pointer"><span class="ic">⋯</span><span class="lbl">Mais</span></a>`;
-    return topo+(sets?`<div class="sec">Setores</div><a class="mi ${CUR==="s:"?'on':''}" data-v="s:"><span class="ic">⊞</span><span class="lbl">Principal (todos)</span></a>`+sets:"")+(outros?`<div class="sec">Áreas</div>`+outros:"")+mais;})()+`<div class="foot">${statusTxt}${SUPA.url?' · <a href="#" onclick="loadFromSupabase(true);return false" style="color:#9aa3ad;text-decoration:underline">🔄 Atualizar</a>':""}${SUPA.url?`<br><span style="opacity:.9">Atualizar sozinho: <select onchange="setModoAtualizacao(this.value)" style="background:#1a2733;color:#cdd3da;border:1px solid #33414f;border-radius:4px;font-size:11px"><option value="15" ${modoAtualizacao()==="15"?"selected":""}>a cada 15 min</option><option value="30" ${modoAtualizacao()==="30"?"selected":""}>a cada 30 min</option><option value="manual" ${modoAtualizacao()==="manual"?"selected":""}>só manual</option></select></span>`:""}<br>Backup na tela Painel.<br>${desbloqueadoAgora()?`<a href="#" onclick="bloquearAreas();return false" style="color:#e9c46a;text-decoration:underline" title="As áreas restritas estão liberadas e bloqueiam sozinhas após ${DESBLOQ_MIN} min sem uso">🔓 Áreas liberadas — bloquear agora</a><br>`:""}<a href="#" onclick="bloquearApp();return false" style="color:#9aa3ad;text-decoration:underline">🔒 Sair</a><br><a href="#" onclick="abrirSenhasSistema();return false" style="color:#9aa3ad;text-decoration:underline">🔑 Senhas do sistema</a><br><a href="#" onclick="confirmarRestaurar();return false" style="color:#5a6270;text-decoration:underline;font-size:10px">⚠ Restaurar backup (avançado)</a><br><a href="#" onclick="abrirDiagnostico();return false" style="color:#9aa3ad;text-decoration:underline">🔎 Diagnóstico dos dados</a><br><a href="#" onclick="abrirGerenciarPermissoes();return false" style="color:#9aa3ad;text-decoration:underline">⚙ Gerenciar permissões</a><br><span style="opacity:.6">Versão do arquivo: ${APP_VERSAO}</span></div>`;nav.querySelectorAll("a.mi").forEach(a=>a.addEventListener("click",()=>{CUR=a.dataset.v;VIEWER=(CUR==="areas");buildNav();render();window.scrollTo(0,0);}));atualizarBannerIdentificacao();}
+    const mais=`<a class="mimais" onclick="abrirMenuMais()" style="cursor:pointer"><span class="ic"><svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span><span class="lbl">Mais</span></a>`;
+    return topo+(sets?`<div class="sec">Setores</div><a class="mi ${CUR==="s:"?'on':''}" data-v="s:"><span class="ic">${ico("s:")}</span><span class="lbl">Principal (todos)</span></a>`+sets:"")+(outros?`<div class="sec">Áreas</div>`+outros:"")+mais;})()+`<div class="foot">${statusTxt}${SUPA.url?' · <a href="#" onclick="loadFromSupabase(true);return false" style="color:#9aa3ad;text-decoration:underline">🔄 Atualizar</a>':""}${SUPA.url?`<br><span style="opacity:.9">Atualizar sozinho: <select onchange="setModoAtualizacao(this.value)" style="background:#1a2733;color:#cdd3da;border:1px solid #33414f;border-radius:4px;font-size:11px"><option value="15" ${modoAtualizacao()==="15"?"selected":""}>a cada 15 min</option><option value="30" ${modoAtualizacao()==="30"?"selected":""}>a cada 30 min</option><option value="manual" ${modoAtualizacao()==="manual"?"selected":""}>só manual</option></select></span>`:""}<br>Backup na tela Painel.<br>${desbloqueadoAgora()?`<a href="#" onclick="bloquearAreas();return false" style="color:#e9c46a;text-decoration:underline" title="As áreas restritas estão liberadas e bloqueiam sozinhas após ${DESBLOQ_MIN} min sem uso">🔓 Áreas liberadas — bloquear agora</a><br>`:""}<a href="#" onclick="bloquearApp();return false" style="color:#9aa3ad;text-decoration:underline">🔒 Sair</a><br><a href="#" onclick="abrirSenhasSistema();return false" style="color:#9aa3ad;text-decoration:underline">🔑 Senhas do sistema</a><br><a href="#" onclick="confirmarRestaurar();return false" style="color:#5a6270;text-decoration:underline;font-size:10px">⚠ Restaurar backup (avançado)</a><br><a href="#" onclick="abrirDiagnostico();return false" style="color:#9aa3ad;text-decoration:underline">🔎 Diagnóstico dos dados</a><br><a href="#" onclick="abrirGerenciarPermissoes();return false" style="color:#9aa3ad;text-decoration:underline">⚙ Gerenciar permissões</a><br><span style="opacity:.6">Versão do arquivo: ${APP_VERSAO}</span></div>`;nav.querySelectorAll("a.mi").forEach(a=>a.addEventListener("click",()=>{CUR=a.dataset.v;VIEWER=(CUR==="areas");buildNav();render();window.scrollTo(0,0);}));atualizarBannerIdentificacao();}
 function atualizarBannerIdentificacao(){
   const el=$("#idBanner");if(!el)return;
   el.innerHTML=_usuarioLogadoNome?"":`<div class="idbanner-bar" onclick="abrirLoginUsuario()">👤 <b>Você ainda não se identificou.</b> Clique aqui pra identificar-se com seu CPF — isso garante que fique registrado quem faz cada alteração no sistema.<span style="text-decoration:underline;white-space:nowrap">Identificar-se →</span></div>`;
