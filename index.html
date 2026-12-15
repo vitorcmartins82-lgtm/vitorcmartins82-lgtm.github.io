@@ -393,6 +393,14 @@ table.bp-tb{border-collapse:separate;border-spacing:0;font-size:12px;min-width:1
 .cm-casa-tr td{background:#eef6f5;border-top:2px solid #b9dcd8;padding:7px 12px!important}.cm-casa-n{font-weight:700;font-size:13.5px}.cm-casa-i{float:right;color:var(--muted);font-size:12px;font-weight:600}
 .cm-apagado{opacity:.5}
 @media(max-width:820px){.cm-gn{font-size:15px}.cm-gt{min-width:0;font-size:13px}.cm-gd{padding-left:16px}.cm-tbl{table-layout:auto}.cm-casa-i{float:none;display:block}.cm-acoes{text-align:left}}
+.cm-end{display:block;color:#5a6470;font-size:11.5px;white-space:normal;margin-top:2px}
+.cm-casas{padding:14px;background:#f3f7f6;display:flex;flex-direction:column;gap:14px}
+.cm-casa-card{background:#fff;border:1px solid #b9dcd8;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.cm-casa-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:#e3f2f0;border-bottom:1px solid #b9dcd8}
+.cm-casa-hd .cm-casa-n{font-weight:800;font-size:15px;color:#0f5f58}.cm-casa-e{font-size:12px;color:#495057;margin-top:2px}
+.cm-casa-r{display:flex;align-items:center;gap:10px;white-space:nowrap}.cm-casa-r b{font-size:14.5px;font-variant-numeric:tabular-nums}
+.cm-casa-card .cm-tw{border-top:0}
+@media(max-width:820px){.cm-casas{padding:8px}.cm-casa-hd{flex-direction:column;align-items:flex-start}}
 </style>
 </head>
 <body>
@@ -1234,7 +1242,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-15.92";
+const APP_VERSAO="v2026-12-15.93";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -9943,16 +9951,26 @@ const CM_GRUPOS=[
  {k:"locacoes",cor:"#6d3fb5",n:"Locações pesadas — gestão Cássia",ic:"🚜",ext:true,d:"Eles lançam e são os responsáveis. A gente valida: valor e nº da nota/fatura (o resto só se tivermos)."},
  {k:"encerrados",cor:"#6b7480",n:"Encerrados e pontuais",ic:"🗄",fechado:true,d:"Só para consulta."},
  {k:"sem",cor:"#b42318",n:"Sem setor",ic:"❔",d:"Escolha o setor no ⚙ Cadastro do contrato."}];
-const CM_PADRAO={"927846":["canteiro"],"925499":["canteiro"],"958543":["canteiro"],"921393":["canteiro"],"980752":["canteiro"],"776584":["canteiro"],"971542":["canteiro"],
- "983780":["encerrados"],"922114":["encerrados"],
- "972158":["aloj_ind","Bartira Mourão"],"947326":["aloj_ind","Indiana"],"947278":["aloj_ind","Indiana"],"946898":["aloj_ind","Tito Guimarães"],"952212":["aloj_ind","Cristiano Sales"],
- "945506":["aloj_ter"],"996644":["aloj_ter"],"938097":["rest"],"1022877":["rest"],
- "945476":["locacoes"],"938131":["locacoes"],"996074":["locacoes"],"925700":["locacoes"],"925637":["locacoes"],"925598":["locacoes"]};
+const CM_PADRAO={
+ "927846":{g:"canteiro",ap:"Canteiro da obra",end:"Rua Mackenzie, 907 - Jardim Canadá"},
+ "925499":{g:"canteiro",ap:"Sistema meteorológico"},"958543":{g:"canteiro",ap:"Estação Leica"},"921393":{g:"canteiro",ap:"Monitoramento de segurança"},
+ "980752":{g:"canteiro",ap:"Rádios"},"971542":{g:"canteiro",ap:"Impressora"},"776584":{g:"canteiro",ap:"Contrato de engenharia"},
+ "983780":{g:"encerrados",ap:"Defensa metálica (nota única)"},"922114":{g:"encerrados",ap:"Locação (sem lançamentos)"},
+ "972158":{g:"aloj_ind",casa:"Bartira Mourão"},"947326":{g:"aloj_ind",casa:"Indiana"},"947278":{g:"aloj_ind",casa:"Indiana"},"946898":{g:"aloj_ind",casa:"Tito Guimarães"},"952212":{g:"aloj_ind",casa:"Cristiano Sales"},
+ "945506":{g:"aloj_ter",ap:"Cambraia",loc:["KENTON - MOD","CONISTON - MOD","VITORIA - MOD"]},"996644":{g:"aloj_ter",ap:"Algare SHI",loc:["ALGARE SHI"]},
+ "938097":{g:"rest",ap:"Restaurante São Pedro da Aldeia",end:"Bairro Olhos d'Água"},"1022877":{g:"rest",ap:"Restaurante Maragogi",end:"Jardim Canadá"},
+ "945476":{g:"locacoes"},"938131":{g:"locacoes"},"996074":{g:"locacoes"},"925700":{g:"locacoes"},"925637":{g:"locacoes"},"925598":{g:"locacoes"}};
+const CM_CASA_LOCAL={"Bartira Mourão":"BARTIRA MOURÃO","Indiana":"INDIANA - ENCARREGADOS","Tito Guimarães":"TITO - FEM","Cristiano Sales":"CRISTIANO SALES"};
+function cmLocal(nome){const n=normalizaNome(nome||"");if(!n)return null;return (DB.locais||[]).find(l=>normalizaNome(l.nome)===n)||(DB.locais||[]).find(l=>normalizaNome(l.nome).includes(n))||null;}
+function cmEndCasa(casa){const l=cmLocal(CM_CASA_LOCAL[casa]||casa);return l&&l.endereco?l.endereco:"";}
 function cmGrupoDe(c){
   c=c||{};const n=String(c.numero||"").trim();
-  let p=CM_PADRAO[n];if(!p&&/^000719/.test(n))p=["encerrados"];
-  const g=c.cmGrupo||(p&&p[0])||(c.segmento==="Alojamento"?"aloj_ind":"sem");
-  return {g:CM_GRUPOS.some(x=>x.k===g)?g:"sem",casa:(c.cmCasa||(p&&p[1])||"").trim()};
+  let p=CM_PADRAO[n];if(!p&&/^000719/.test(n))p={g:"encerrados",ap:"Andaimes (inativo)"};p=p||{};
+  const g=c.cmGrupo||p.g||(c.segmento==="Alojamento"?"aloj_ind":"sem");
+  let end=(c.cmEndereco||"").trim();
+  if(!end&&p.loc)end=p.loc.map(x=>{const l=cmLocal(x);return l?cmNomeCurto(x.replace(/\s*-\s*MOD$/i,""))+": "+l.endereco:"";}).filter(Boolean).join("\n");
+  if(!end)end=p.end||"";
+  return {g:CM_GRUPOS.some(x=>x.k===g)?g:"sem",casa:(c.cmCasa||p.casa||"").trim(),ap:(c.cmApelido||p.ap||"").trim(),end};
 }
 function cmNomeCurto(s){
   s=String(s||"").replace(/\s[-–]\s.*$/,"").replace(/\(.*?\)/g," ").replace(/\b\d{6,}\b/g," ").replace(/\b(LTDA|S\/A|SA|EIRELI|ME|EPP|LT)\b\.?/gi," ").replace(/\s+/g," ").trim();
@@ -9985,12 +10003,18 @@ function cmLinha(itens,todos,mes,ext,titulo,sub){
   return `<tr class="${pior.k==="sem"?"cm-apagado":""}"><td><div class="cm-it"><span class="cm-dot ${pior.c}"></span><div><b>${titulo}</b><small>${sub}</small></div></div></td><td><span class="tag ${pior.c}">${esc(pior.t)}</span></td><td class="num"><b>${valor?cmBrl(valor):"—"}</b></td><td${vencCls}>${venc?fmt(venc):"—"}</td><td>${nota?esc(nota):"—"}</td><td>${fl||"—"}</td><td class="cm-acoes">${bts}</td></tr>`;
 }
 function cmItemTitulo(i,c,g){
-  if(i.tipo==="medicao")return g==="aloj_ind"?{t:"Aluguel",s:esc(cmNomeCurto(i.fornecedor))+" · "+esc(i.contratoNum)}:{t:esc(cmNomeCurto(i.fornecedor)),s:"medição · "+esc(i.contratoNum)};
+  const gi=cmGrupoDe(c),endH=gi.end&&g!=="aloj_ind"?`<span class="cm-end">📍 ${gi.end.split("\n").map(esc).join("<br>📍 ")}</span>`:"";
+  if(i.tipo==="medicao"){
+    if(g==="aloj_ind")return {t:"Aluguel",s:esc(cmNomeCurto(i.fornecedor))+" · "+esc(i.contratoNum)};
+    return {t:esc(gi.ap||cmNomeCurto(i.fornecedor)),s:(gi.ap?esc(cmNomeCurto(i.fornecedor))+" · ":"medição · ")+esc(i.contratoNum)+endH};
+  }
   const ce=(c.custosExtras||[]).find(x=>x.id===i.ceId)||{};
   const forn=ce.fornecedor&&normalizaNome(ce.fornecedor)!==normalizaNome(c.fornecedor||"")?esc(cmNomeCurto(ce.fornecedor))+" · ":"";
-  const tit=g==="aloj_ind"||g==="canteiro"?esc(ce.tipo||"Conta"):esc(cmNomeCurto(c.fornecedor))+" — "+esc(ce.tipo||"conta");
+  const base=gi.ap||cmNomeCurto(c.fornecedor);
+  const tit=g==="aloj_ind"?esc(ce.tipo||"Conta"):esc(base)+" — "+esc(ce.tipo||"conta");
   return {t:tit,s:forn+esc(i.contratoNum)};
 }
+const CM_COLS=`<colgroup><col><col style="width:128px"><col style="width:118px"><col style="width:98px"><col style="width:110px"><col style="width:96px"><col style="width:150px"></colgroup><thead><tr><th>Item</th><th>Status</th><th class="num">Valor</th><th>Vencimento</th><th>NF / fatura</th><th>Fluig</th><th></th></tr></thead>`;
 function cmRenderSetores(lista,todos,mes){
   const hoje=iso(today()),em7=iso(new Date(today().getTime()+7*864e5));
   const meta=new Map();todos.forEach(i=>{const c=DB.compras_contratos.find(x=>x.id===i.contratoId)||{};const gc=cmGrupoDe(c);meta.set(i,{c,g:gc.g,casa:gc.casa||"Sem casa definida"});});
@@ -10019,15 +10043,17 @@ function cmRenderSetores(lista,todos,mes){
         const casas={};its.forEach(i=>{(casas[meta.get(i).casa]=casas[meta.get(i).casa]||[]).push(i);});
         rows=Object.keys(casas).sort((a,b)=>(a==="Sem casa definida")-(b==="Sem casa definida")||a.localeCompare(b)).map(cs=>{
           const L=ord(casas[cs]),meds=L.filter(i=>i.tipo==="medicao"&&!i.semLanc),resto=L.filter(i=>!(i.tipo==="medicao"&&!i.semLanc));
-          const totC=L.reduce((a,i)=>a+(+i.valor||0),0),atC=L.filter(i=>!i.semLanc),okC=atC.filter(i=>cmStatus(i).k==="ok").length;
+          const totC=L.reduce((a,i)=>a+(+i.valor||0),0),atC=L.filter(i=>!i.semLanc),okC=atC.filter(i=>cmStatus(i).k==="ok").length,pC=atC.length-okC;
           let h="";
           if(meds.length>1)h+=cmLinha(meds,todos,mes,false,"Aluguel",meds.map(i=>esc(cmNomeCurto(i.fornecedor))).join(" + "));
           else if(meds.length)resto.unshift(meds[0]);
           h+=linhas(resto);
-          return `<tr class="cm-casa-tr"><td colspan="7"><span class="cm-casa-n">🏠 ${esc(cs)}</span><span class="cm-casa-i">${okC} de ${atC.length} lançados${totC?" · "+cmBrl(totC)+" no mês":""}</span></td></tr>`+h;
+          const end=cmEndCasa(cs);
+          return `<div class="cm-casa-card"><div class="cm-casa-hd"><div><div class="cm-casa-n">🏠 ${esc(cs)}</div>${end?`<div class="cm-casa-e">📍 ${esc(end)}</div>`:""}</div><div class="cm-casa-r"><span class="tag ${pC?"t-amber":"t-green"}">${pC?pC+" pendente"+(pC>1?"s":""):"✓ em dia"}</span><b>${totC?cmBrl(totC):""}</b></div></div><div class="tblwrap cm-tw"><table class="tbl cm-tbl">${CM_COLS}<tbody>${h}</tbody></table></div></div>`;
         }).join("");
+        corpo=(G.d?`<div class="cm-gd">${G.d}</div>`:"")+`<div class="cm-casas">${rows}</div>`;
       }else rows=linhas(ord(its));
-      corpo=(G.d?`<div class="cm-gd">${G.d}</div>`:"")+`<div class="tblwrap cm-tw"><table class="tbl cm-tbl"><colgroup><col><col style="width:128px"><col style="width:118px"><col style="width:98px"><col style="width:110px"><col style="width:96px"><col style="width:150px"></colgroup><thead><tr><th>Item</th><th>Status</th><th class="num">Valor</th><th>Vencimento</th><th>NF / fatura</th><th>Fluig</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      if(G.k!=="aloj_ind")corpo=(G.d?`<div class="cm-gd">${G.d}</div>`:"")+`<div class="tblwrap cm-tw"><table class="tbl cm-tbl">${CM_COLS}<tbody>${rows}</tbody></table></div>`;
     }
     const venc=at.some(i=>cmStatus(i,G.ext).c==="t-red");
     const sit=G.fechado?`<span class="cm-sit">${its.length} para consulta</span>`:pN?`<span class="cm-sit ${venc?"cm-sit-v":"cm-sit-p"}">${venc?"⚠ ":""}${pN} ${G.ext?"a validar":"pendente"+(pN>1?"s":"")}</span>`:`<span class="cm-sit cm-sit-ok">✓ em dia</span>`;
@@ -10167,6 +10193,7 @@ function formContrato(id){
    <div class="row2"><div class="fg"><label>CNPJ/CPF</label><input id="ct_cnpj" value="${esc(c.cnpj)}"></div><div class="fg"><label>Status</label><select id="ct_status"><option ${c.statusContrato==="Ativo"?"selected":""}>Ativo</option><option ${c.statusContrato==="Inativo"?"selected":""}>Inativo</option></select></div></div>
    <div class="fg"><label>Lançamento mensal <span class="opt">(se não é usado, tira da lista de "A lançar")</span></label><select id="ct_semlanc"><option value="">Em uso — lançar todo mês</option><option ${c.semLancamento==="Contrato sem lançamento"?"selected":""}>Contrato sem lançamento</option><option ${c.semLancamento==="Ainda não está sendo utilizado"?"selected":""}>Ainda não está sendo utilizado</option></select></div>
    <div class="row2"><div class="fg"><label>Setor nas Contas Mensais</label><select id="ct_cmgrupo">${CM_GRUPOS.map(g=>`<option value="${g.k}" ${cmGrupoDe(c).g===g.k?"selected":""}>${g.ic} ${g.n}</option>`).join("")}</select></div><div class="fg"><label>Casa / alojamento <span class="opt">(junta aluguel e contas da mesma casa)</span></label><input id="ct_cmcasa" list="ct_cmcasalist" value="${esc(cmGrupoDe(c).casa)}" placeholder="ex.: Indiana"><datalist id="ct_cmcasalist">${[...new Set(DB.compras_contratos.map(x=>cmGrupoDe(x).casa).filter(Boolean))].sort().map(x=>`<option value="${esc(x)}">`).join("")}</datalist></div></div>
+   <div class="row2"><div class="fg"><label>Nome de exibição <span class="opt">(como aparece nas Contas Mensais)</span></label><input id="ct_cmap" value="${esc(cmGrupoDe(c).ap)}" placeholder="ex.: Canteiro da obra"></div><div class="fg"><label>Endereço <span class="opt">(opcional)</span></label><input id="ct_cmend" value="${esc(c.cmEndereco||"")}" placeholder="${esc(cmGrupoDe(c).end.replace(/\n/g," | "))}"></div></div>
    <div class="row2"><div class="fg"><label>Segmento <span class="opt">(pra organizar e ver gastos associados)</span></label><input id="ct_seg" list="ct_seglist" value="${esc(c.segmento)}" placeholder="ex.: Alojamento, Veículos..." oninput="document.getElementById('ct_caucaowrap').style.display=this.value==='Alojamento'?'block':'none'"><datalist id="ct_seglist">${SEGMENTOS_CONTRATO.map(s=>`<option value="${s}">`).join("")}</datalist></div><div class="fg"><label>Objeto / descrição</label><input id="ct_obj" value="${esc(c.objeto)}"></div></div>
    <div class="row2"><div class="fg"><label>Valor total (R$)</label><input type="number" step="0.01" id="ct_valor" value="${esc(c.valorTotal)}"></div><div class="fg"><label>Periodicidade de faturamento</label><select id="ct_periodicidade">${PERIODICIDADES_FATURAMENTO.map(p=>`<option ${c.periodicidadeFaturamento===p?"selected":""}>${p}</option>`).join("")}</select></div></div>
    <div class="row2"><div class="fg"><label>Data de assinatura</label><input type="date" id="ct_assin" value="${esc(c.dataAssinatura)}"></div><div class="fg"><label>Responsável</label><input id="ct_resp" value="${esc(c.responsavel)}"></div></div>
@@ -10345,7 +10372,7 @@ function salvarContrato(id){
   if(!numero||!fornecedor){toast("Informe número e fornecedor.");return;}
   const custosExtrasExistentes=id?((DB.compras_contratos.find(x=>x.id===id)||{}).custosExtras||[]):[];
   const prevCt=id?(DB.compras_contratos.find(x=>x.id===id)||{}):{};
-  const o={...prevCt,id:id||uid(),semLancamento:$("#ct_semlanc").value,cmGrupo:$("#ct_cmgrupo")?$("#ct_cmgrupo").value:(prevCt.cmGrupo||""),cmCasa:$("#ct_cmcasa")?$("#ct_cmcasa").value.trim():(prevCt.cmCasa||""),numero,fornecedor,cnpj:$("#ct_cnpj").value.trim(),statusContrato:$("#ct_status").value,segmento:$("#ct_seg").value.trim(),objeto:$("#ct_obj").value.trim(),valorTotal:$("#ct_valor").value,periodicidadeFaturamento:$("#ct_periodicidade").value,caucaoValor:$("#ct_caucao_valor")?.value||"",caucaoDevolvida:$("#ct_caucao_dev")?.value||"Não",dataAssinatura:$("#ct_assin").value,vigenciaInicio:$("#ct_vigini").value,vigenciaFim:$("#ct_vigfim").value,responsavel:$("#ct_resp").value.trim(),itensContrato:_itensContratoTemp.slice(),custosExtras:custosExtrasExistentes,anexos:_anexosTemp.slice(),obs:$("#ct_obs").value.trim()};
+  const o={...prevCt,id:id||uid(),semLancamento:$("#ct_semlanc").value,cmGrupo:$("#ct_cmgrupo")?$("#ct_cmgrupo").value:(prevCt.cmGrupo||""),cmCasa:$("#ct_cmcasa")?$("#ct_cmcasa").value.trim():(prevCt.cmCasa||""),cmApelido:$("#ct_cmap")?$("#ct_cmap").value.trim():(prevCt.cmApelido||""),cmEndereco:$("#ct_cmend")?$("#ct_cmend").value.trim():(prevCt.cmEndereco||""),numero,fornecedor,cnpj:$("#ct_cnpj").value.trim(),statusContrato:$("#ct_status").value,segmento:$("#ct_seg").value.trim(),objeto:$("#ct_obj").value.trim(),valorTotal:$("#ct_valor").value,periodicidadeFaturamento:$("#ct_periodicidade").value,caucaoValor:$("#ct_caucao_valor")?.value||"",caucaoDevolvida:$("#ct_caucao_dev")?.value||"Não",dataAssinatura:$("#ct_assin").value,vigenciaInicio:$("#ct_vigini").value,vigenciaFim:$("#ct_vigfim").value,responsavel:$("#ct_resp").value.trim(),itensContrato:_itensContratoTemp.slice(),custosExtras:custosExtrasExistentes,anexos:_anexosTemp.slice(),obs:$("#ct_obs").value.trim()};
   if(id){const i=DB.compras_contratos.findIndex(x=>x.id===id);DB.compras_contratos[i]=o;}
   else{
     DB.compras_contratos.push(o);
