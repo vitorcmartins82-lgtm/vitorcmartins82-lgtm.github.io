@@ -406,6 +406,8 @@ table.bp-tb{border-collapse:separate;border-spacing:0;font-size:12px;min-width:1
 @media(max-width:820px){.cm-gh{flex-wrap:wrap;row-gap:6px}.cm-gn{flex:1 1 calc(100% - 70px)}.cm-sit{margin-left:38px}.cm-gt{margin-left:auto}}
 .rf-mais{padding:8px 16px;text-align:center;border-top:1px solid #e9ecef;background:#fafbfc}.nf-forn{cursor:pointer;color:inherit;text-decoration:underline dotted #9aa5b1;text-underline-offset:3px}.nf-forn:hover{color:var(--steel)}
 .erp-tbl{font-size:12.5px}.erp-tbl td{vertical-align:middle}
+.erp-fil{padding:6px 18px 4px;display:flex;flex-direction:column;gap:6px}.erp-fl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.erp-fk{width:86px;font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+@media(max-width:820px){.erp-fk{width:100%}.erp-fil .hint{margin-left:0!important}}
 </style>
 </head>
 <body>
@@ -1247,7 +1249,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-15.98";
+const APP_VERSAO="v2026-12-15.99";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -9165,8 +9167,15 @@ function erpPeriodo(p){const t=today();const dow=(t.getDay()+6)%7;const seg=new 
   if(p==="semana")return[iso(seg),iso(add(seg,6))];if(p==="proxsemana")return[iso(add(seg,7)),iso(add(seg,13))];
   if(p==="mes")return[iso(new Date(t.getFullYear(),t.getMonth(),1)),iso(new Date(t.getFullYear(),t.getMonth()+1,0))];
   if(p==="mesant")return[iso(new Date(t.getFullYear(),t.getMonth()-1,1)),iso(new Date(t.getFullYear(),t.getMonth(),0))];
-  if(p==="30d")return[iso(t),iso(add(t,30))];return["",""];}
+  if(p==="30d")return[iso(t),iso(add(t,30))];
+  if(p==="semant")return[iso(add(seg,-7)),iso(add(seg,-1))];
+  if(p==="u7")return[iso(add(t,-7)),iso(t)];
+  if(p==="u30")return[iso(add(t,-30)),iso(t)];
+  if(p==="u90")return[iso(add(t,-90)),iso(t)];
+  return["",""];}
 const ERP_PERIODOS=[["semana","Esta semana"],["proxsemana","Próxima semana"],["30d","Próximos 30 dias"],["mes","Este mês"],["mesant","Mês anterior"],["vencidos","Vencidos"],["todos","Tudo desde nov/26"]];
+const ERP_PER_FRENTE=[["semana","Esta semana"],["proxsemana","Próxima semana"],["30d","Próximos 30 dias"],["mes","Este mês"]];
+const ERP_PER_TRAS=[["semant","Semana passada"],["u7","Últimos 7 dias"],["u30","Últimos 30 dias"],["mesant","Mês anterior"],["u90","Últimos 3 meses"]];
 function erpLinhasFiltradas(){
   const idx=erpIndiceCentral();const [de,ate]=erpPeriodo(_erpF.periodo);const q=normalizaNome(_erpF.busca);
   return ERP.linhas.map(l=>{const c=erpAchaCentral(l,idx);return Object.assign({},l,{sit:erpSit(l),central:c});}).filter(l=>{
@@ -9191,16 +9200,17 @@ function erpRenderSituacao(linhas,rowF,T){
   const G=[{k:"Vencido",cor:"#b42318",ic:"🚨",n:"Vencidos sem baixa",ord:1},{k:"Em aberto",cor:"#1d5fa8",ic:"⏳",n:T==="P"?"Em aberto — a pagar":"Em aberto — a receber",ord:1},{k:"Justificado",cor:"#6d3fb5",ic:"📝",n:"Justificados",ord:1},{k:"Pago",cor:"#2b8a3e",ic:"✅",n:T==="P"?"Pagos":"Recebidos",ord:-1}];
   const soma=a=>a.reduce((x,l)=>x+(+l.v||0),0);
   const cols=`<thead><tr><th>Fornecedor</th><th>Documento</th><th class="num">Valor</th><th>Vencimento</th><th>Previsão → Pago em</th><th>Situação</th><th>Na Central</th><th></th></tr></thead>`;
-  return G.map(g=>{
-    let a=linhas.filter(l=>l.sit===g.k);
+  const out=G.map(g=>{
+    let a=linhas.filter(l=>l.sit===g.k);if(!a.length)return "";
     a=a.slice().sort((x,y)=>g.ord<0?String(y.b||y.venc||"").localeCompare(String(x.b||x.venc||"")):String(erpVencEf(x)||"").localeCompare(String(erpVencEf(y)||"")));
-    const ab=g.k in _erpAbertos?_erpAbertos[g.k]:g.k!=="Pago"&&g.k!=="Justificado";
+    const ab=g.k in _erpAbertos?_erpAbertos[g.k]:(_erpF.sit===g.k||(g.k!=="Pago"&&g.k!=="Justificado"));
     const lim=g.k==="Pago"&&!_erpMais[g.k]?20:99999,mostra=a.slice(0,lim);
     const semCentral=a.filter(l=>!l.central).length;
     const sit=!a.length?grpSit(0):g.k==="Vencido"?`<span class="cm-sit cm-sit-v">⚠ ${a.length} vencido${a.length>1?"s":""}</span>`:g.k==="Pago"?`<span class="cm-sit">${a.length}</span>`:`<span class="cm-sit">${a.length} ${g.k==="Justificado"?"justificado":"em aberto"}${semCentral?" · "+semCentral+" fora da Central":""}</span>`;
     const corpo=a.length?`<div class="tblwrap cm-tw"><table class="tbl erp-tbl">${cols}<tbody>${mostra.map(rowF).join("")}</tbody></table></div>${a.length>lim||_erpMais[g.k]?`<div class="rf-mais"><button class="btn btn-g btn-sm" onclick="_erpMais['${g.k}']=!_erpMais['${g.k}'];render()">${_erpMais[g.k]?"▲ Mostrar só os 20 últimos":"▼ Ver os outros "+(a.length-lim)}</button></div>`:""}`:`<div class="cm-gd">Nada aqui. 👍</div>`;
     return grpSecao({cor:g.cor,ic:g.ic,n:g.n,sub:`${a.length} lançamento${a.length!==1?"s":""}${g.k==="Pago"?" · mais recentes primeiro":g.k!=="Justificado"?" · por vencimento":""}`,sit,tot:soma(a),aberto:ab,toggle:`erpToggle('${g.k}')`,corpo});
   }).join("");
+  return out||`<div class="panel"><div class="empty"><div class="big">🔎</div><p>Nenhum lançamento com esses filtros.</p></div></div>`;
 }
 function erpFornModal(nome){
   const fn=erpTokens?erpTokens(nome||""):[];const nn=normalizaNome(nome||"");
@@ -9261,7 +9271,7 @@ function vLancamentos(){
     ${card("green",soma(pagoSem),pal[1]+" nesta semana",pagoSem.length+" baixa(s)","_erpF.sit='Pago';erpSetF('periodo','semana')")}
     ${card("amber",soma(abertoSem),pal[2]+" nesta semana",abertoSem.length+" ainda sem baixa","_erpF.sit='Em aberto';erpSetF('periodo','semana')")}
     ${card("",soma(abertoMes),pal[2]+" no mês",abertoMes.length+" de "+venceMes.length+" · pago no mês "+erpBrl(soma(pagoMes)),"_erpF.sit='';erpSetF('periodo','mes')")}
-    ${card(venc.length?"red":"",soma(venc),"Vencido sem baixa",venc.length+" lançamento(s)","_erpF.sit='';erpSetF('periodo','vencidos')")}</div>`;
+    ${card(venc.length?"red":"",soma(venc),"Vencido sem baixa",venc.length+" lançamento(s)","_erpF.sit='Vencido';erpSetF('periodo','todos')")}</div>`;
   const meses=[...new Set(ERP.linhas.map(l=>(l.venc||"").slice(0,7)).filter(m=>m&&m>=ERP_INICIO.slice(0,7)))].sort();
   const mm=meses.map(m=>{const a=base.filter(l=>(l.venc||"").slice(0,7)===m);return{m,tot:soma(a),pago:soma(a.filter(l=>l.sit==="Pago")),aberto:soma(a.filter(l=>l.sit==="Em aberto")),vencido:soma(a.filter(l=>l.sit==="Vencido")),n:a.length,na:a.filter(l=>l.sit!=="Pago").length};});
   const tabMes=`<div class="panel"><h2><span class="t">Mês a mês (${T==="P"?"a pagar":"a receber"}, por vencimento)</span></h2><div class="tblwrap"><table class="tbl"><thead><tr><th>Mês</th><th class="num">Vence no mês</th><th class="num">${pal[1]}</th><th class="num">Em aberto</th><th class="num">Vencido</th><th class="num">Lançamentos</th><th>Andamento</th></tr></thead><tbody>${mm.map(r=>{const pct=r.tot?Math.round(r.pago/r.tot*100):0;return `<tr style="cursor:pointer;${_erpF.mes===r.m?"background:#f4f7fb":""}" onclick="_erpF.periodo='todos';erpSetF('mes',_erpF.mes==='${r.m}'?'':'${r.m}')"><td><b>${erpMesLabel(r.m)}</b></td><td class="num">${erpBrl(r.tot)}</td><td class="num">${erpBrl(r.pago)}</td><td class="num">${erpBrl(r.aberto)}</td><td class="num" style="${r.vencido?"color:var(--red);font-weight:700":""}">${erpBrl(r.vencido)}</td><td class="num">${r.n} <small style="color:var(--muted)">(${r.na} em aberto)</small></td><td style="min-width:120px"><div class="minibar" style="width:100%;height:8px"><i style="width:${pct}%;background:var(--green)"></i></div><small style="color:var(--muted)">${pct}% ${T==="P"?"pago":"recebido"}</small></td></tr>`;}).join("")}</tbody></table></div><p class="hint" style="padding:0 18px 12px">Clique num mês para ver só os lançamentos dele.</p></div>`;
@@ -9269,10 +9279,15 @@ function vLancamentos(){
   const linhas=erpLinhasFiltradas().sort((a,b)=>(a.venc||"").localeCompare(b.venc||"")||a.f.localeCompare(b.f));
   const tot=soma(linhas),totB=soma(linhas.filter(l=>l.sit==="Pago"));
   const chip=(k,v,l)=>`<button class="btn ${_erpF[k]===v?"btn-a":"btn-g"} btn-sm" onclick="erpSetF('${k}','${v}')">${l}</button>`;
-  const filtros=`<div class="toolbar" style="flex-wrap:wrap;gap:6px">${chip("tipo","P","A pagar")}${chip("tipo","R","A receber")}<span style="width:12px"></span>${ERP_PERIODOS.map(([v,l])=>chip("periodo",v,l)).join("")}</div>
+  const chipS=(v,l,cls)=>`<button class="btn ${(_erpF.sit||"")===v?"btn-a":"btn-g"} btn-sm" onclick="_erpF.periodo=_erpF.periodo==='vencidos'?'todos':_erpF.periodo;erpSetF('sit','${v}')">${l}</button>`;
+  const filtros=`<div class="erp-fil">
+   <div class="erp-fl"><span class="erp-fk">Tipo</span>${chip("tipo","P","A pagar")}${chip("tipo","R","A receber")}</div>
+   <div class="erp-fl"><span class="erp-fk">Situação</span>${chipS("","Todas")}${chipS("Em aberto","Em aberto")}${chipS("Vencido","Vencidos")}${chipS("Pago",T==="R"?"Recebidos":"Pagos")}${chipS("Justificado","Justificados")}</div>
+   <div class="erp-fl"><span class="erp-fk">Para frente</span>${ERP_PER_FRENTE.map(([v,l])=>chip("periodo",v,l)).join("")}</div>
+   <div class="erp-fl"><span class="erp-fk">Para trás</span>${ERP_PER_TRAS.map(([v,l])=>chip("periodo",v,l)).join("")}${chip("periodo","todos","Tudo desde nov/26")}</div>
+   <div class="hint" style="margin:2px 0 0 92px">O período pega o que <b>vence</b> ou foi <b>pago</b> nas datas escolhidas.</div></div>
    <div class="toolbar" style="flex-wrap:wrap;gap:8px">
-    <input placeholder="🔎 Fornecedor, nº da nota ou histórico" value="${esc(_erpF.busca)}" onchange="erpSetF('busca',this.value)" style="min-width:240px">
-    <select onchange="erpSetF('sit',this.value)"><option value="">Todas as situações</option>${["Em aberto","Vencido","Justificado","Pago"].map(s=>`<option ${_erpF.sit===s?"selected":""}>${s}</option>`).join("")}</select>
+    <input placeholder="🔎 Fornecedor, nº da nota ou histórico" value="${esc(_erpF.busca)}" onchange="erpSetF('busca',this.value)" style="min-width:260px">${_erpF.busca?`<button class="btn btn-g btn-sm" onclick="erpSetF('busca','')">✕</button>`:""}
     <select onchange="erpSetF('mes',this.value)"><option value="">Todos os meses</option>${meses.map(m=>`<option value="${m}" ${_erpF.mes===m?"selected":""}>${erpMesLabel(m)}</option>`).join("")}</select>
     <select onchange="erpSetF('central',this.value)"><option value="">Na Central: todos</option><option value="S" ${_erpF.central==="S"?"selected":""}>Está na Central</option><option value="N" ${_erpF.central==="N"?"selected":""}>Não está na Central</option></select>
     <span class="hint">Venc. de</span><input type="date" value="${_erpF.de}" onchange="erpSetF('de',this.value)"><span class="hint">até</span><input type="date" value="${_erpF.ate}" onchange="erpSetF('ate',this.value)">
@@ -10029,6 +10044,7 @@ const CM_PADRAO={
  "945506":{g:"aloj_ter",ap:"Cambraia",loc:["KENTON - MOD","CONISTON - MOD","VITORIA - MOD"]},"996644":{g:"aloj_ter",ap:"Algare SHI",loc:["ALGARE SHI"]},
  "938097":{g:"rest",ap:"Restaurante São Pedro da Aldeia",end:"Bairro Olhos d'Água"},"1022877":{g:"rest",ap:"Restaurante Maragogi",end:"Jardim Canadá"},
  "945476":{g:"locacoes"},"938131":{g:"locacoes"},"996074":{g:"locacoes"},"925700":{g:"locacoes"},"925637":{g:"locacoes"},"925598":{g:"locacoes"}};
+const CM_PADRAO_FORN=[["SUPERMIX",{g:"canteiro",ap:"Concretagem"}],["CASA PADRAO",{g:"locacoes",ap:"Locação de equipamentos"}]];
 const CM_CASA_LOCAL={"Bartira Mourão":"BARTIRA MOURÃO","Indiana":"INDIANA - ENCARREGADOS","Tito Guimarães":"TITO - FEM","Cristiano Sales":"CRISTIANO SALES"};
 const CM_CASA_IMOB={"Bartira Mourão":"Imobiliária MBastos · cobrança: UP Gestão de Alojamentos","Cristiano Sales":"Imobiliária Sensale","Indiana":"Imobiliária Sensale","Tito Guimarães":"Imobiliária Sensale"};
 function cmImobCasa(casa,L){const c=(L||[]).map(i=>DB.compras_contratos.find(x=>x.id===i.contratoId)).find(c=>c&&c.cmImob);return c?c.cmImob:(CM_CASA_IMOB[casa]||"");}
@@ -10036,7 +10052,9 @@ function cmLocal(nome){const n=normalizaNome(nome||"");if(!n)return null;return 
 function cmEndCasa(casa){const l=cmLocal(CM_CASA_LOCAL[casa]||casa);return l&&l.endereco?l.endereco:"";}
 function cmGrupoDe(c){
   c=c||{};const n=String(c.numero||"").trim();
-  let p=CM_PADRAO[n];if(!p&&/^000719/.test(n))p={g:"encerrados",ap:"Andaimes (inativo)"};p=p||{};
+  let p=CM_PADRAO[n];if(!p&&/^000719/.test(n))p={g:"encerrados",ap:"Andaimes (inativo)"};
+  if(!p){const nf=normalizaNome(c.fornecedor||"")+" "+normalizaNome(n);const f=CM_PADRAO_FORN.find(x=>nf.includes(x[0]));if(f)p=f[1];}
+  p=p||{};
   const g=c.cmGrupo||p.g||(c.segmento==="Alojamento"?"aloj_ind":"sem");
   let end=(c.cmEndereco||"").trim();
   if(!end&&p.loc)end=p.loc.map(x=>{const l=cmLocal(x);return l?cmNomeCurto(x.replace(/\s*-\s*MOD$/i,""))+": "+l.endereco:"";}).filter(Boolean).join("\n");
