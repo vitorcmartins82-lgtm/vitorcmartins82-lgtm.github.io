@@ -371,25 +371,28 @@ table.bp-tb{border-collapse:separate;border-spacing:0;font-size:12px;min-width:1
 .bp-ofic{border:1px solid var(--bp-line);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:12.5px;background:#fff}
 .bp-ofic.ok{background:var(--bp-okbg);border-color:transparent}
 .cm-visao{display:inline-flex;gap:4px;margin-right:6px}
-.cm-g{background:#fff;border:1px solid #dfe3e8;border-left:5px solid #2f9e44;border-radius:0;margin:0 0 8px}
-.cm-g.cm-al{border-left-color:#e8a317}.cm-g.cm-vc{border-left-color:#d64545}.cm-g.cm-cz{border-left-color:#adb5bd}
-.cm-gh{display:flex;align-items:center;gap:10px;padding:11px 16px;cursor:pointer;user-select:none}
-.cm-gh:hover{background:#f7f8f9}
-.cm-chev{color:var(--muted);width:12px;font-size:13px}.cm-ic{font-size:18px}
-.cm-gn{font-weight:700;font-size:15px;flex:1;min-width:0}.cm-gn small{font-weight:500;color:var(--muted);font-size:12px;margin-left:8px}
-.cm-prog{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
-.cm-bar{width:70px;height:6px;border-radius:3px;background:#e9ecef;overflow:hidden;display:inline-block}.cm-bar i{display:block;height:100%;background:#2f9e44}
-.cm-gt{min-width:110px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-.cm-gd{padding:0 16px 8px 52px;color:var(--muted);font-size:12.5px}
+.cm-g{background:#fff;border:2px solid var(--gc);border-radius:12px;margin:0 0 22px;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.cm-gh{display:flex;align-items:center;gap:12px;padding:13px 18px;cursor:pointer;user-select:none;background:var(--gc);color:#fff}
+.cm-gh:hover{filter:brightness(1.08)}
+.cm-chev{color:#fff;width:12px;font-size:14px;opacity:.9}.cm-ic{font-size:20px}
+.cm-gn{font-weight:800;font-size:17px;flex:1;min-width:0;letter-spacing:.01em}.cm-gn small{display:block;font-weight:500;opacity:.85;font-size:12px;margin-top:1px}
+.cm-sit{background:rgba(255,255,255,.2);color:#fff;border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.cm-sit-p{background:#ffd43b;color:#5c3c00}.cm-sit-v{background:#fff;color:#b42318}.cm-sit-ok{background:rgba(255,255,255,.95);color:#2b8a3e}
+.cm-gt{min-width:110px;text-align:right;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
+.cm-abas{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 16px}
+.cm-aba{border:1px solid #d0d5db;background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.cm-aba i{width:10px;height:10px;border-radius:50%;background:var(--gc)}.cm-aba b{background:#ffd43b;color:#5c3c00;border-radius:999px;padding:0 7px;font-size:11.5px}
+.cm-aba.on{background:var(--gc,#145048);border-color:var(--gc,#145048);color:#fff}.cm-aba.on i{background:#fff}
+.cm-gd{padding:8px 18px;color:#495057;font-size:12.5px;background:#f8f9fa;border-bottom:1px solid #e9ecef}
 .cm-tw{margin:0;border-top:1px solid #e9ecef}
 .cm-tbl{table-layout:fixed;width:100%;font-size:13px}.cm-tbl th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);background:#f8f9fa}
 .cm-tbl td{vertical-align:middle;padding-top:7px;padding-bottom:7px}.cm-tbl td.num,.cm-tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
 .cm-it{display:flex;gap:9px;align-items:center;min-width:0}.cm-it>div{min-width:0}.cm-it b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cm-it small{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cm-dot{width:9px;height:9px;border-radius:50%;flex:none;background:#adb5bd}.cm-dot.t-green{background:#2f9e44}.cm-dot.t-amber{background:#e8a317}.cm-dot.t-red{background:#d64545}.cm-dot.t-steel{background:#3b6ea5}
 .cm-acoes{text-align:right}.cm-acoes .btn{margin:2px 0 2px 4px}.cm-cfg{padding-left:8px;padding-right:8px}
-.cm-casa-tr td{background:#f1f5f3;border-top:2px solid #dfe7e3;padding:7px 12px!important}.cm-casa-n{font-weight:700;font-size:13.5px}.cm-casa-i{float:right;color:var(--muted);font-size:12px;font-weight:600}
+.cm-casa-tr td{background:#eef6f5;border-top:2px solid #b9dcd8;padding:7px 12px!important}.cm-casa-n{font-weight:700;font-size:13.5px}.cm-casa-i{float:right;color:var(--muted);font-size:12px;font-weight:600}
 .cm-apagado{opacity:.5}
-@media(max-width:820px){.cm-prog,.cm-gn small{display:none}.cm-gt{min-width:0;font-size:13px}.cm-gd{padding-left:16px}.cm-tbl{table-layout:auto}.cm-casa-i{float:none;display:block}.cm-acoes{text-align:left}}
+@media(max-width:820px){.cm-gn{font-size:15px}.cm-gt{min-width:0;font-size:13px}.cm-gd{padding-left:16px}.cm-tbl{table-layout:auto}.cm-casa-i{float:none;display:block}.cm-acoes{text-align:left}}
 </style>
 </head>
 <body>
@@ -1231,7 +1234,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-15.91";
+const APP_VERSAO="v2026-12-15.92";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -9930,16 +9933,16 @@ function exportCustosContratos(){
   XLSX.writeFile(wb,"custos-contratos-"+_ccDe+"-a-"+_ccAte+".xlsx");toast("Exportado.");
 }
 let _cmMes="",_cmStatusFiltro="",_cmContratoFiltro="",_cmFornFiltro="";
-let _cmVisao="setor",_cmAbertos={};
+let _cmVisao="setor",_cmAbertos={},_cmSetorSel="";
 /* v.89 — Contas Mensais por setor */
 const CM_GRUPOS=[
- {k:"aloj_ind",n:"Alojamentos indiretos",ic:"🏠",d:"Aluguel e contas de cada casa, juntos."},
- {k:"aloj_ter",n:"Alojamentos terceirizados (diretos)",ic:"🏨",d:""},
- {k:"rest",n:"Restaurantes",ic:"🍽",d:""},
- {k:"canteiro",n:"Canteiro e serviços da obra",ic:"🏗",d:""},
- {k:"locacoes",n:"Locações pesadas — gestão Cássia",ic:"🚜",ext:true,d:"Eles lançam e são os responsáveis. A gente valida: valor e nº da nota/fatura (o resto só se tivermos)."},
- {k:"encerrados",n:"Encerrados e pontuais",ic:"🗄",fechado:true,d:"Só para consulta."},
- {k:"sem",n:"Sem setor",ic:"❔",d:"Escolha o setor no ⚙ Cadastro do contrato."}];
+ {k:"aloj_ind",cor:"#0f766e",n:"Alojamentos indiretos",ic:"🏠",d:"Aluguel e contas de cada casa, juntos."},
+ {k:"aloj_ter",cor:"#1d5fa8",n:"Alojamentos terceirizados (diretos)",ic:"🏨",d:""},
+ {k:"rest",cor:"#c2570c",n:"Restaurantes",ic:"🍽",d:""},
+ {k:"canteiro",cor:"#6b4f2a",n:"Canteiro e serviços da obra",ic:"🏗",d:""},
+ {k:"locacoes",cor:"#6d3fb5",n:"Locações pesadas — gestão Cássia",ic:"🚜",ext:true,d:"Eles lançam e são os responsáveis. A gente valida: valor e nº da nota/fatura (o resto só se tivermos)."},
+ {k:"encerrados",cor:"#6b7480",n:"Encerrados e pontuais",ic:"🗄",fechado:true,d:"Só para consulta."},
+ {k:"sem",cor:"#b42318",n:"Sem setor",ic:"❔",d:"Escolha o setor no ⚙ Cadastro do contrato."}];
 const CM_PADRAO={"927846":["canteiro"],"925499":["canteiro"],"958543":["canteiro"],"921393":["canteiro"],"980752":["canteiro"],"776584":["canteiro"],"971542":["canteiro"],
  "983780":["encerrados"],"922114":["encerrados"],
  "972158":["aloj_ind","Bartira Mourão"],"947326":["aloj_ind","Indiana"],"947278":["aloj_ind","Indiana"],"946898":["aloj_ind","Tito Guimarães"],"952212":["aloj_ind","Cristiano Sales"],
@@ -9999,6 +10002,7 @@ function cmRenderSetores(lista,todos,mes){
   const ext=ativos.filter(i=>ehExt(i)),extPend=ext.filter(i=>cmStatus(i,true).k==="pend");
   window._cmAbrePadrao={};
   const blocos=CM_GRUPOS.map(G=>{
+    if(_cmSetorSel&&_cmSetorSel!==G.k)return "";
     const its=lista.filter(i=>meta.get(i).g===G.k);if(!its.length)return "";
     const at=its.filter(i=>!i.semLanc),okN=at.filter(i=>cmStatus(i,G.ext).k==="ok").length,pN=at.length-okN;
     const tot=its.reduce((a,i)=>a+(+i.valor||0),0);
@@ -10025,11 +10029,13 @@ function cmRenderSetores(lista,todos,mes){
       }else rows=linhas(ord(its));
       corpo=(G.d?`<div class="cm-gd">${G.d}</div>`:"")+`<div class="tblwrap cm-tw"><table class="tbl cm-tbl"><colgroup><col><col style="width:128px"><col style="width:118px"><col style="width:98px"><col style="width:110px"><col style="width:96px"><col style="width:150px"></colgroup><thead><tr><th>Item</th><th>Status</th><th class="num">Valor</th><th>Vencimento</th><th>NF / fatura</th><th>Fluig</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
     }
-    const cor=G.fechado?"cz":pN?(at.some(i=>cmStatus(i,G.ext).c==="t-red")?"vc":"al"):"ok";
-    return `<div class="cm-g cm-${cor}${aberto?" aberto":""}"><div class="cm-gh" onclick="cmToggle('${G.k}')"><span class="cm-chev">${aberto?"▾":"▸"}</span><span class="cm-ic">${G.ic}</span><span class="cm-gn">${G.n}<small>${its.length} ite${its.length>1?"ns":"m"}</small></span>${pill}${G.fechado?"":`<span class="cm-prog"><span class="cm-bar"><i style="width:${pct}%"></i></span><small>${okN}/${at.length}</small></span>`}<span class="cm-gt">${tot?cmBrl(tot):""}</span></div>${corpo}</div>`;
+    const venc=at.some(i=>cmStatus(i,G.ext).c==="t-red");
+    const sit=G.fechado?`<span class="cm-sit">${its.length} para consulta</span>`:pN?`<span class="cm-sit ${venc?"cm-sit-v":"cm-sit-p"}">${venc?"⚠ ":""}${pN} ${G.ext?"a validar":"pendente"+(pN>1?"s":"")}</span>`:`<span class="cm-sit cm-sit-ok">✓ em dia</span>`;
+    return `<section class="cm-g${aberto?" aberto":""}" style="--gc:${G.cor}"><div class="cm-gh" onclick="cmToggle('${G.k}')"><span class="cm-chev">${aberto?"▾":"▸"}</span><span class="cm-ic">${G.ic}</span><span class="cm-gn">${G.n}<small>${its.length} ite${its.length>1?"ns":"m"}${G.fechado?"":" · "+okN+" de "+at.length+" ok"}</small></span>${sit}<span class="cm-gt">${tot?cmBrl(tot):""}</span></div>${corpo}</section>`;
   }).join("");
   const resumo=`<div class="grid stats"><div class="stat ${pend.length?"amber":"green"}"><div class="n">${pend.length}</div><div class="l">Falta lançar${pend.length?" · "+cmBrl(pend.reduce((a,i)=>a+(+i.valor||0),0))+" previsto":""}</div></div><div class="stat ${venc?"red":vSemana.length?"amber":"green"}"><div class="n">${vSemana.length}</div><div class="l">Vence até 7 dias${venc?" · "+venc+" já vencido"+(venc>1?"s":""):""}</div></div><div class="stat green"><div class="n">${ok.length} de ${nossos.length}</div><div class="l">Lançados no mês</div></div><div class="stat steel"><div class="n">${extPend.length}</div><div class="l">Locações a validar (Cássia)</div></div></div>`;
-  return resumo+(blocos||`<div class="empty"><p>Nada nesse filtro.</p></div>`);
+  const abas=`<div class="cm-abas"><button class="cm-aba${!_cmSetorSel?" on":""}" onclick="_cmSetorSel='';render()">Todos os setores</button>${CM_GRUPOS.map(G=>{const n=lista.filter(i=>meta.get(i).g===G.k);if(!n.length)return "";const p=n.filter(i=>!i.semLanc&&cmStatus(i,G.ext).k==="pend").length;return `<button class="cm-aba${_cmSetorSel===G.k?" on":""}" style="--gc:${G.cor}" onclick="_cmSetorSel='${G.k}';_cmAbertos['${G.k}']=true;render()"><i></i>${G.ic} ${G.n.split(" — ")[0]}${p&&!G.fechado?` <b>${p}</b>`:""}</button>`;}).join("")}</div>`;
+  return resumo+abas+(blocos||`<div class="empty"><p>Nada nesse filtro.</p></div>`);
 }
 function formNovaContaMensal(){
   const contratos=porNome(DB.compras_contratos.filter(c=>(c.statusContrato||"Ativo")==="Ativo"));
