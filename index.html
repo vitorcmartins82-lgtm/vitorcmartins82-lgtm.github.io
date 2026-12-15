@@ -1246,7 +1246,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-15.96";
+const APP_VERSAO="v2026-12-15.97";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -10479,7 +10479,7 @@ function rfRenderSituacao(list){
   const cc=_erpCarregado?erpConciliacao():null;
   const rmIni=_erpCarregado?(ERP.linhas.filter(l=>l.n==="P").map(l=>l.venc||l.b||l.p).filter(Boolean).sort()[0]||""):"";
   const noRM=r=>cc&&cc.k2r.has("FL:"+r.id);
-  const contaRM=r=>(r.formaPag||"Fluig")!=="Caixa - Vitor"&&(!rmIni||String(reembCriado(r)||r.data||"")>=rmIni);
+  const contaRM=r=>(+r.valor||0)>=1&&(r.formaPag||"Fluig")!=="Caixa - Vitor"&&(!rmIni||String(reembCriado(r)||r.data||"")>=rmIni);
   const soma=a=>a.reduce((x,r)=>x+(+r.valor||0),0);
   const cols=`<colgroup><col><col style="width:150px"><col style="width:96px"><col style="width:112px"><col style="width:100px"><col style="width:150px"><col style="width:150px"></colgroup><thead><tr><th>Pessoa / explicação</th><th>Tipo</th><th>Data</th><th class="num">Valor</th><th>Fluig</th><th>No RM (financeiro)</th><th></th></tr></thead>`;
   const linha=r=>{const det=r.detalhamento?esc(String(r.detalhamento).slice(0,90))+(String(r.detalhamento).length>90?"…":""):'<span style="color:var(--red)">sem explicação</span>';
