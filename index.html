@@ -411,6 +411,8 @@ table.bp-tb{border-collapse:separate;border-spacing:0;font-size:12px;min-width:1
 .bx-rec{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#e3f2f0;border:1px solid #b9dcd8;border-left:5px solid #0f766e;border-radius:10px;padding:10px 14px;margin:0 0 14px;color:#0f4f49;font-size:13.5px}
 .bx-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}.bx-cards .cm-g{margin:0}.bx-form{padding:14px 18px}
 @media(max-width:820px){.bx-cards{grid-template-columns:1fr}}
+.bxd-lista{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;max-height:55vh;overflow:auto;padding:4px}.bxd-lista label{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:13px}.bxd-lista label:hover{background:#f3f5f7}.bxd-lista small{color:var(--muted)}.bxd-lista input{width:auto}
+@media(max-width:820px){.bxd-lista{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -1252,7 +1254,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-15.102";
+const APP_VERSAO="v2026-12-15.103";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -2522,10 +2524,10 @@ function vBaixadaGrupos(){
   if(_bxOnde==="aloj")base=base.filter(x=>!ehLocal(x));else if(_bxOnde==="local")base=base.filter(ehLocal);
   if(_baixBusca){const q=normalizaNome(_baixBusca);base=base.filter(({f})=>normalizaNome(f.nome+" "+(f.funcao||"")).includes(q));}
   const pend=new Set(bxPendentesMov().map(m=>m.func));
-  const gk=x=>bxForaAgora(x.f.id)?"fora":x.s.semAcumulo?"sem":(!x.s.manual&&x.s.emCarencia)?"carencia":(x.s.saldo>=al&&!pend.has(x.f.id))?"podem":"acum";
-  const G=[{k:"podem",cor:"#c2570c",ic:"✈",n:"Podem tirar baixada",d:`Saldo de ${al} dias ou mais.`},{k:"fora",cor:"#1d5fa8",ic:"🏠",n:"Fora agora (em baixada)"},{k:"acum",cor:"#0f766e",ic:"📈",n:"Acumulando"},{k:"carencia",cor:"#6b4f2a",ic:"⏳",n:"Em carência",d:`Ainda não completou ${c.baixadaCarencia} dias alojado.`},{k:"sem",cor:"#868e96",ic:"🚫",n:"Não acumulam",d:"Locais, sem direito, afastados ou quem já vai pra casa."}];
+  const gk=x=>x.f.direitoBaixada==="Não"?"semdir":bxForaAgora(x.f.id)?"fora":x.s.semAcumulo?"sem":(!x.s.manual&&x.s.emCarencia)?"carencia":(x.s.saldo>=al&&!pend.has(x.f.id))?"podem":"acum";
+  const G=[{k:"podem",cor:"#c2570c",ic:"✈",n:"Podem tirar baixada",d:`Saldo de ${al} dias ou mais.`},{k:"fora",cor:"#1d5fa8",ic:"🏠",n:"Fora agora (em baixada)"},{k:"acum",cor:"#0f766e",ic:"📈",n:"Acumulando"},{k:"carencia",cor:"#6b4f2a",ic:"⏳",n:"Em carência",d:`Ainda não completou ${c.baixadaCarencia} dias alojado.`},{k:"sem",cor:"#868e96",ic:"🏡",n:"Não acumulam",d:"Locais, afastados ou quem já vai pra casa."},{k:"semdir",cor:"#b42318",ic:"🚫",n:"Sem direito a baixada",d:"Marcados como sem direito. Use ✓ Dar direito para incluir de volta."}];
   const ord=a=>_baixOrdem==="nome"?a.sort((x,y)=>x.f.nome.localeCompare(y.f.nome,"pt-BR")):a.sort((x,y)=>(y.s.saldo-x.s.saldo)||x.f.nome.localeCompare(y.f.nome,"pt-BR"));
-  const cols=`<colgroup><col><col style="width:110px"><col style="width:130px"><col style="width:150px"><col style="width:170px"><col style="width:190px"></colgroup><thead><tr><th>Funcionário</th><th>Onde está</th><th class="num">Saldo</th><th>Previsão</th><th>Recesso</th><th></th></tr></thead>`;
+  const cols=`<colgroup><col><col style="width:110px"><col style="width:130px"><col style="width:150px"><col style="width:170px"><col style="width:230px"></colgroup><thead><tr><th>Funcionário</th><th>Onde está</th><th class="num">Saldo</th><th>Previsão</th><th>Recesso</th><th></th></tr></thead>`;
   const linha=({f,s,m})=>{
     const onde=m?`<span class="tag ${tagTipoMov(m.tipo)}">${esc(m.tipo)}</span>`:'<span class="tag t-grey">Local</span>';
     const saldo=s.semAcumulo?`<b style="color:var(--muted)">0</b>`:(!s.manual&&s.emCarencia)?`<b style="color:var(--amber-d)">${s.saldoParcial}</b> <span class="tag t-amber" style="font-size:10px">parcial</span>`:`<b style="font-size:16px">${s.saldo}</b> <small class="hint">dias</small><div class="minibar"><i style="width:${Math.min(100,al?s.saldo/al*100:0)}%"></i></div>`;
@@ -2534,8 +2536,8 @@ function vBaixadaGrupos(){
     const rec=r?`<small>sai <b>${fmt(r.saida)}</b><br>volta <b>${fmt(r.volta)}</b></small>`:'<small class="hint">—</small>';
     const nB=DB.baixadas.filter(b=>b.func===f.id).length;
     const dot=s.semAcumulo?"":s.saldo>=al?"t-amber":"t-green";
-    return `<tr><td><div class="cm-it"><span class="cm-dot ${dot}"></span><div><b>${esc(f.nome)}</b><small>${esc(f.funcao||"—")}${f.regimeFolga&&f.regimeFolga!=="Não"?" · "+esc(f.regimeFolga):""}${f.direitoBaixada==="Não"?' · <span style="color:var(--red)">sem direito</span>':""} · contados ${s.hosp}d · usados ${s.usadas}${s.descFaltas?" · faltas −"+s.descFaltas:""}</small></div></div></td><td>${onde}</td><td class="num">${saldo}</td><td>${prev}</td><td>${rec}</td><td class="cm-acoes"><button class="btn ${s.saldo>0?"btn-a":"btn-g"} btn-sm" onclick="formBaixada('${f.id}')">${s.saldo>0?"Registrar":"Agendar"}</button>${nB?`<button class="btn btn-g btn-sm" onclick="bxHistorico('${f.id}')" title="Ver e editar as baixadas registradas">📅 ${nB}</button>`:""}</td></tr>`;};
-  const blocos=G.map(g=>{const a=ord(base.filter(x=>gk(x)===g.k));if(!a.length)return "";const ab=g.k in _bxAbertos?_bxAbertos[g.k]:g.k!=="sem";
+    return `<tr><td><div class="cm-it"><span class="cm-dot ${dot}"></span><div><b>${esc(f.nome)}</b><small>${esc(f.funcao||"—")}${f.regimeFolga&&f.regimeFolga!=="Não"?" · "+esc(f.regimeFolga):""}${f.direitoBaixada==="Não"?' · <span style="color:var(--red)">sem direito</span>':""} · contados ${s.hosp}d · usados ${s.usadas}${s.descFaltas?" · faltas −"+s.descFaltas:""}</small></div></div></td><td>${onde}</td><td class="num">${saldo}</td><td>${prev}</td><td>${rec}</td><td class="cm-acoes"><button class="btn ${s.saldo>0?"btn-a":"btn-g"} btn-sm" onclick="formBaixada('${f.id}')">${s.saldo>0?"Registrar":"Agendar"}</button>${nB?`<button class="btn btn-g btn-sm" onclick="bxHistorico('${f.id}')" title="Ver e editar as baixadas registradas">📅 ${nB}</button>`:""}${f.direitoBaixada==="Não"?`<button class="btn btn-g btn-sm" onclick="bxDireito('${f.id}',true)" title="Passa a ter direito a baixada">✓ Dar direito</button>`:`<button class="btn btn-g btn-sm bx-tira" onclick="bxDireito('${f.id}',false)" title="Tirar o direito a baixada">🚫</button>`}</td></tr>`;};
+  const blocos=G.map(g=>{const a=ord(base.filter(x=>gk(x)===g.k));if(!a.length)return "";const ab=g.k in _bxAbertos?_bxAbertos[g.k]:g.k!=="sem"&&g.k!=="semdir";
     return grpSecao({cor:g.cor,ic:g.ic,n:g.n,sub:`${a.length} pessoa${a.length!==1?"s":""}`,sit:`<span class="cm-sit">${a.length}</span>`,tot:0,aberto:ab,toggle:`bxToggle('${g.k}')`,desc:g.d||"",corpo:`<div class="tblwrap cm-tw"><table class="tbl cm-tbl">${cols}<tbody>${a.map(linha).join("")}</tbody></table></div>`});}).join("");
   const nPod=base.filter(x=>gk(x)==="podem").length,nFora=base.filter(x=>gk(x)==="fora").length,nRec=DB.func.filter(efetivoObra).filter(f=>bxRecessoDe(f)).length;
   const chip=(v,l)=>`<button class="btn ${_bxOnde===v?"btn-a":"btn-g"} btn-sm" onclick="_bxOnde='${v}';render()">${l}</button>`;
@@ -2543,8 +2545,28 @@ function vBaixadaGrupos(){
    ${bpAbasHtml("banco")}${bpAvisoZeragemHtml()}${bxRecessoFaixa()}
    <div class="grid stats"><div class="stat steel"><div class="n">${tot}</div><div class="l">Efetivo ativo</div></div><div class="stat amber"><div class="n">${nPod}</div><div class="l">Podem tirar baixada</div></div><div class="stat"><div class="n">${nFora}</div><div class="l">Fora agora</div></div><div class="stat green"><div class="n">${nRec}</div><div class="l">Com baixada no recesso</div></div></div>
    ${bxPendentesMovHtml()}
-   <div class="toolbar"><span class="cm-visao"><button class="btn btn-a btn-sm">Por situação</button><button class="btn btn-g btn-sm" onclick="_bxVisao='lista';render()">Lista</button></span><input type="search" placeholder="🔎 Nome ou função" value="${esc(_baixBusca)}" onchange="_baixBusca=this.value;render()" onkeydown="if(event.key==='Enter'){_baixBusca=this.value;render()}" style="min-width:220px">${chip("","Todos")}${chip("aloj","Alojados / hotel")}${chip("local","Locais")}<select onchange="_baixOrdem=this.value;render()"><option value="saldo" ${_baixOrdem==="saldo"?"selected":""}>Maior saldo primeiro</option><option value="nome" ${_baixOrdem==="nome"?"selected":""}>Nome (A-Z)</option></select></div>
+   <div class="toolbar"><span class="cm-visao"><button class="btn btn-a btn-sm">Por situação</button><button class="btn btn-g btn-sm" onclick="_bxVisao='lista';render()">Lista</button></span><input type="search" placeholder="🔎 Nome ou função" value="${esc(_baixBusca)}" onchange="_baixBusca=this.value;render()" onkeydown="if(event.key==='Enter'){_baixBusca=this.value;render()}" style="min-width:220px">${chip("","Todos")}${chip("aloj","Alojados / hotel")}${chip("local","Locais")}<select onchange="_baixOrdem=this.value;render()"><option value="saldo" ${_baixOrdem==="saldo"?"selected":""}>Maior saldo primeiro</option><option value="nome" ${_baixOrdem==="nome"?"selected":""}>Nome (A-Z)</option></select><button class="btn btn-g btn-sm" onclick="bxDireitoLista()">☑ Quem tem direito</button></div>
    ${blocos||`<div class="panel"><div class="empty"><p>Ninguém com esses filtros.</p></div></div>`}`;
+}
+function bxDireito(fid,sim){
+  if(!bpExigeEdicao())return;
+  const f=DB.func.find(x=>x.id===fid);if(!f)return;
+  if(!sim&&!confirm(`Tirar o direito a baixada de ${f.nome}? O saldo dele passa a ser 0 e ele sai da lista de quem pode tirar.`))return;
+  f.direitoBaixada=sim?"Sim":"Não";save("func");render();toast(sim?`${f.nome} agora tem direito a baixada.`:`${f.nome} ficou sem direito a baixada.`);
+}
+function bxDireitoLista(){
+  if(!bpExigeEdicao())return;
+  const L=porNome(DB.func.filter(efetivoObra));
+  openModal(`<div class="modal-h"><h3>☑ Quem tem direito a baixada</h3><button class="x" onclick="closeModal()">×</button></div><div class="modal-b">
+   <p class="hint">Marque quem <b>tem direito</b>. Quem ficar desmarcado vai para "Sem direito a baixada", com saldo 0.</p>
+   <div class="toolbar" style="margin:8px 0"><input type="search" placeholder="🔎 Filtrar nome ou função" oninput="const q=normalizaNome(this.value);document.querySelectorAll('#bxd_lista label').forEach(l=>l.style.display=normalizaNome(l.dataset.t).includes(q)?'':'none')" style="min-width:220px"><button class="btn btn-g btn-sm" onclick="document.querySelectorAll('#bxd_lista input').forEach(i=>{if(i.closest('label').style.display!=='none')i.checked=true})">Marcar todos</button><button class="btn btn-g btn-sm" onclick="document.querySelectorAll('#bxd_lista input').forEach(i=>{if(i.closest('label').style.display!=='none')i.checked=false})">Desmarcar todos</button></div>
+   <div id="bxd_lista" class="bxd-lista">${L.map(f=>{const m=estadiaAtual(f.id);return `<label data-t="${esc(f.nome+" "+(f.funcao||""))}"><input type="checkbox" data-id="${f.id}" ${f.direitoBaixada==="Não"?"":"checked"}> <b>${esc(f.nome)}</b> <small>${esc(f.funcao||"")}${m?" · "+esc(m.tipo):" · local"}</small></label>`;}).join("")}</div></div>
+   <div class="modal-f"><button class="btn btn-g" onclick="closeModal()">Cancelar</button><button class="btn btn-a" onclick="bxDireitoSalvar()">Salvar</button></div>`);
+  modal.style.maxWidth="760px";
+}
+function bxDireitoSalvar(){
+  let n=0;document.querySelectorAll("#bxd_lista input[data-id]").forEach(i=>{const f=DB.func.find(x=>x.id===i.dataset.id);if(!f)return;const v=i.checked?"Sim":"Não";if((f.direitoBaixada==="Não"?"Não":"Sim")!==v){f.direitoBaixada=v;n++;}});
+  if(n)save("func");closeModal();render();toast(n?`${n} pessoa(s) atualizada(s).`:"Nada mudou.");
 }
 function bxHistorico(fid){
   const L=DB.baixadas.filter(b=>b.func===fid).sort((a,b)=>String(b.dataInicio).localeCompare(String(a.dataInicio)));
