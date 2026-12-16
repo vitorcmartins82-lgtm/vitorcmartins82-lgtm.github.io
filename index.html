@@ -413,6 +413,7 @@ table.bp-tb{border-collapse:separate;border-spacing:0;font-size:12px;min-width:1
 @media(max-width:820px){.bx-cards{grid-template-columns:1fr}}
 .bxd-lista{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;max-height:55vh;overflow:auto;padding:4px}.bxd-lista label{display:flex;align-items:center;gap:6px;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:13px}.bxd-lista label:hover{background:#f3f5f7}.bxd-lista small{color:var(--muted)}.bxd-lista input{width:auto}
 @media(max-width:820px){.bxd-lista{grid-template-columns:1fr}}
+.lr-oc{background:#f4f7fb;border:1px dashed #b5c7dc;border-radius:8px;padding:10px 12px;margin:0 0 12px}
 </style>
 </head>
 <body>
@@ -1254,7 +1255,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-16.106";
+const APP_VERSAO="v2026-12-16.107";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -10093,7 +10094,7 @@ function itensControleLancamentos(mes){
       if(ix>0&&!medDoMes)return;
       const ehExtra=ix>0;
       const lancado=medDoMes&&medDoMes.status==="Faturamento enviado para pagamento (Central de Notas)";
-      itens.push({tipo:"medicao",semLanc:c.semLancamento||"",fornecedor:c.fornecedor,nota:medDoMes?(medDoMes.numeroNota||""):"",contratoId:c.id,contratoNum:c.numero,refId:medDoMes?medDoMes.id:"",label:esc(c.numero)+" — "+esc(c.fornecedor)+(ehExtra?" (lançamento extra)":" (medição)"),extra:ehExtra,lancado,valor:medDoMes?medDoMes.valorLancado:"",vencimento:medDoMes?medDoMes.dataVencimento:"",dia:medDoMes?medDoMes.dataLancamento:"",fluig:medDoMes?medDoMes.numeroFluig:"",fluigLink:medDoMes?medDoMes.linkFluig:"",obs:medDoMes?medDoMes.obs:"",statusTxt:medDoMes?medDoMes.status:"Sem lançamento ainda"});
+      itens.push({tipo:"medicao",oc:medDoMes?(medDoMes.numeroOC||""):"",fluig2:medDoMes?(medDoMes.numeroFluig2||""):"",fluigLink2:medDoMes?(medDoMes.linkFluig2||""):"",semLanc:c.semLancamento||"",fornecedor:c.fornecedor,nota:medDoMes?(medDoMes.numeroNota||""):"",contratoId:c.id,contratoNum:c.numero,refId:medDoMes?medDoMes.id:"",label:esc(c.numero)+" — "+esc(c.fornecedor)+(ehExtra?" (lançamento extra)":" (medição)"),extra:ehExtra,lancado,valor:medDoMes?medDoMes.valorLancado:"",vencimento:medDoMes?medDoMes.dataVencimento:"",dia:medDoMes?medDoMes.dataLancamento:"",fluig:medDoMes?medDoMes.numeroFluig:"",fluigLink:medDoMes?medDoMes.linkFluig:"",obs:medDoMes?medDoMes.obs:"",statusTxt:medDoMes?medDoMes.status:"Sem lançamento ainda"});
       });
     }
     (c.custosExtras||[]).forEach(ce=>{
@@ -10104,7 +10105,7 @@ function itensControleLancamentos(mes){
         [lPrinc,...lsMes.filter(x=>x!==lPrinc)].forEach((lx,ix)=>{
         if(ix>0&&!lx)return;
         const lanc=lx?lx.l:null,ehExtra=ix>0;
-        itens.push({tipo:"custoExtra",extra:ehExtra,lIdx:lx?lx.i:null,semLanc:ce.semLancamento||"",fornecedor:ce.fornecedor||c.fornecedor,nota:lanc?(lanc.nota||""):"",contratoId:c.id,contratoNum:c.numero,ceId:ce.id,refId:ce.id,label:esc(c.numero)+" — "+esc(ce.tipo)+(localNome?" — "+esc(localNome):"")+(ehExtra?" — lançamento extra":"")+((ce.fornecedor&&!normalizaNome(ce.tipo).includes(normalizaNome(ce.fornecedor)))?" ("+esc(ce.fornecedor)+")":""),lancado:!!(lanc&&lanc.lancado!==false),valor:lanc?lanc.valor:"",vencimento:lanc?lanc.vencimento:"",dia:lanc?lanc.dia:"",fluig:lanc?lanc.fluig:"",fluigLink:lanc?lanc.fluigLink:"",obs:"",statusTxt:(lanc&&lanc.lancado!==false)?"Lançado":(lanc&&lanc.valor)?"Valor previsto":"Sem lançamento ainda"});
+        itens.push({tipo:"custoExtra",oc:lanc?(lanc.oc||""):"",fluig2:lanc?(lanc.fluig2||""):"",fluigLink2:lanc?(lanc.fluigLink2||""):"",extra:ehExtra,lIdx:lx?lx.i:null,semLanc:ce.semLancamento||"",fornecedor:ce.fornecedor||c.fornecedor,nota:lanc?(lanc.nota||""):"",contratoId:c.id,contratoNum:c.numero,ceId:ce.id,refId:ce.id,label:esc(c.numero)+" — "+esc(ce.tipo)+(localNome?" — "+esc(localNome):"")+(ehExtra?" — lançamento extra":"")+((ce.fornecedor&&!normalizaNome(ce.tipo).includes(normalizaNome(ce.fornecedor)))?" ("+esc(ce.fornecedor)+")":""),lancado:!!(lanc&&lanc.lancado!==false),valor:lanc?lanc.valor:"",vencimento:lanc?lanc.vencimento:"",dia:lanc?lanc.dia:"",fluig:lanc?lanc.fluig:"",fluigLink:lanc?lanc.fluigLink:"",obs:"",statusTxt:(lanc&&lanc.lancado!==false)?"Lançado":(lanc&&lanc.valor)?"Valor previsto":"Sem lançamento ainda"});
         });
       }
     });
@@ -10244,12 +10245,14 @@ function cmLinha(itens,todos,mes,ext,titulo,sub){
   const valor=itens.reduce((a,i)=>a+(+i.valor||0),0);
   const venc=itens.map(i=>i.vencimento).filter(Boolean).sort()[0]||"";
   const nota=itens.map(i=>i.nota).filter(Boolean).join(" · ");
-  const fl=itens.filter(i=>i.fluig).map(i=>i.fluigLink?`<a href="${esc(i.fluigLink)}" target="_blank" style="color:var(--steel);font-weight:600">${esc(i.fluig)} ↗</a>`:esc(i.fluig)).join(" · ");
+  const lk=(n,u)=>u?`<a href="${esc(u)}" target="_blank" style="color:var(--steel);font-weight:600">${esc(n)} ↗</a>`:esc(n);
+  const fl=itens.map(i=>[i.oc?`<small style="color:var(--muted)">OC ${esc(i.oc)}</small>`:"",i.fluig?lk(i.fluig,i.fluigLink):"",i.fluig2?`<small style="color:var(--muted)">2º</small> `+lk(i.fluig2,i.fluigLink2):""].filter(Boolean).join("<br>")).filter(Boolean).join(" · ");
   const varios=itens.length>1;
   const bts=itens.map(i=>{const idx=todos.indexOf(i);const k=cmStatus(i,ext).k;const nm=varios?" "+esc(cmNomeCurto(i.fornecedor).split(" ")[0]):"";
     return (i.semLanc?"":`<button class="btn ${k==="ok"?'btn-g':'btn-a'} btn-sm" onclick="formLancamentoRapido(${idx},'${mes}')">${k==="ok"?"Editar":ext?"Validar":"Lançar"}${nm}</button>`)+(varios?"":(i.semLanc||i.extra?"":`<button class="btn btn-g btn-sm cm-cfg" onclick="cmNovoExtra(${idx},'${mes}')" title="Incluir mais um lançamento neste mês (ex.: nota atrasada). Não se repete nos próximos meses.">＋</button>`)+`<button class="btn btn-g btn-sm cm-cfg" onclick="abrirCadastroItem(${idx})" title="Cadastro do contrato ou da conta">⚙</button>`);}).join("");
   const vencCls=venc&&pior.k==="pend"&&venc<iso(today())?" style=\"color:var(--red);font-weight:700\"":"";
-  return `<tr class="${pior.k==="sem"?"cm-apagado":""}"><td><div class="cm-it"><span class="cm-dot ${pior.c}"></span><div><b>${titulo}</b><small>${sub}</small></div></div></td><td><span class="tag ${pior.c}">${esc(pior.t)}</span></td><td class="num"><b>${valor?cmBrl(valor):"—"}</b></td><td${vencCls}>${venc?fmt(venc):"—"}</td><td>${nota?esc(nota):"—"}</td><td>${fl||"—"}</td><td class="cm-acoes">${bts}</td></tr>`;
+  const fornAll=itens[0]&&itens[0].fornecedor||"";
+  return `<tr class="${pior.k==="sem"?"cm-apagado":""}"><td><div class="cm-it"><span class="cm-dot ${pior.c}"></span><div><b><a class="nf-forn" onclick="cmFornModal(${esc(JSON.stringify(fornAll))})" title="Ver todos os lançamentos deste fornecedor (todos os meses)">${titulo}</a></b><small>${sub}</small></div></div></td><td><span class="tag ${pior.c}">${esc(pior.t)}</span></td><td class="num"><b>${valor?cmBrl(valor):"—"}</b></td><td${vencCls}>${venc?fmt(venc):"—"}</td><td>${nota?esc(nota):"—"}</td><td>${fl||"—"}</td><td class="cm-acoes">${bts}</td></tr>`;
 }
 function cmItemTitulo(i,c,g){const r=cmItemTitulo0(i,c,g);if(i.extra)r.t+=' <span class="tag t-steel" style="font-size:10px">➕ extra do mês</span>';return r;}
 function cmItemTitulo0(i,c,g){
@@ -10396,10 +10399,31 @@ function formLancamentoRapido(idx,mes){
    <div class="fg"><label><input type="checkbox" id="lr_lancado" style="width:auto;margin-right:6px" ${item.lancado?"checked":""}>Já foi lançado de verdade (enviado pra pagamento)</label></div>
    <div class="row2"><div class="fg"><label>Dia do lançamento <span class="opt">(quando foi processado de fato)</span></label><input type="date" id="lr_dia" value="${esc(item.dia)}"></div><div class="fg"><label>Nº do Fluig <span class="opt">(opcional — pode vir depois)</span></label><input id="lr_fluig" value="${esc(item.fluig)}"></div></div>
    <div class="fg"><label>Link do Fluig</label><input id="lr_fluiglink" value="${esc(item.fluigLink)}" placeholder="https://..."></div>
+   ${(item.oc||item.fluig2)?"":`<button class="btn btn-g btn-sm" id="lr_oc_bt" style="margin:-4px 0 10px" onclick="document.getElementById('lr_oc_box').style.display='';this.style.display='none'">＋ 2º Fluig (pedido com OC)</button>`}
+   <div id="lr_oc_box" class="lr-oc" style="${(item.oc||item.fluig2)?"":"display:none"}"><div class="hint" style="margin-bottom:6px">Quando o 1º Fluig gera a <b>OC</b> e depois precisa de mais um Fluig para o pagamento.</div>
+    <div class="row2"><div class="fg"><label>Nº da OC</label><input id="lr_oc" value="${esc(item.oc||"")}"></div><div class="fg"><label>Nº do 2º Fluig</label><input id="lr_fluig2" value="${esc(item.fluig2||"")}"></div></div>
+    <div class="fg"><label>Link do 2º Fluig</label><input id="lr_fluiglink2" value="${esc(item.fluigLink2||"")}" placeholder="https://..."></div></div>
    <div class="fg"><label>Nº da nota ou fatura</label><input id="lr_nota" value="${esc(item.nota)}" placeholder="número da NF ou da fatura"></div>
    <div class="fg"><label>Dados complementares / observação</label><input id="lr_obs" value="${esc(item.obs)}"></div>
    ${item.extra?`<div class="sub" style="margin-top:10px">➕ <b>Lançamento extra</b> deste mês (ex.: nota que chegou atrasada). Não se repete nos próximos meses.</div>`:""}
    </div><div class="modal-f">${item.extra?`<button class="btn btn-g" style="margin-right:auto;color:var(--red)" onclick="cmExcluirExtra(${idx},'${mes}')">Excluir este extra</button>`:`<button class="btn btn-g" style="margin-right:auto" onclick="cmNovoExtra(${idx},'${mes}')" title="Para nota atrasada ou segunda cobrança no mesmo mês">＋ Mais um lançamento neste mês</button>`}<button class="btn btn-g" onclick="closeModal()">Cancelar</button><button class="btn btn-a" onclick="salvarLancamentoRapido(${idx},'${mes}')">Salvar</button></div>`);
+}
+function cmFornModal(nome){
+  const n=normalizaNome(nome||"");const rows=[];
+  DB.compras_contratos.forEach(c=>{
+    const doC=normalizaNome(c.fornecedor||"")===n;
+    if(doC)(c.medicoes||[]).forEach(m=>rows.push({mes:m.mesReferencia,ctr:c.numero,item:cmGrupoDe(c).ap||"Medição",valor:m.valorLancado,nota:m.numeroNota,venc:m.dataVencimento,fl:m.numeroFluig,fll:m.linkFluig,oc:m.numeroOC,fl2:m.numeroFluig2,fll2:m.linkFluig2,ok:m.status==="Faturamento enviado para pagamento (Central de Notas)",st:m.status||"",extra:m.extra}));
+    (c.custosExtras||[]).forEach(ce=>{const fce=normalizaNome(ce.fornecedor||c.fornecedor||"");if(fce!==n&&!(doC&&!ce.fornecedor))return;
+      (ce.lancamentos||[]).forEach(l=>rows.push({mes:l.mesReferencia,ctr:c.numero,item:ce.tipo+(ce.localId?" — "+((DB.locais.find(x=>x.id===ce.localId)||{}).nome||""):""),valor:l.valor,nota:l.nota,venc:l.vencimento,fl:l.fluig,fll:l.fluigLink,oc:l.oc,fl2:l.fluig2,fll2:l.fluigLink2,ok:l.lancado!==false,st:l.lancado!==false?"Lançado":"A lançar",extra:l.extra}));});
+  });
+  rows.sort((a,b)=>String(b.mes||"").localeCompare(String(a.mes||""))||String(b.venc||"").localeCompare(String(a.venc||"")));
+  const tot=rows.reduce((x,r)=>x+(+r.valor||0),0);
+  const lk=(t,u)=>t?(u?`<a href="${esc(u)}" target="_blank" style="color:var(--steel);font-weight:600">${esc(t)} ↗</a>`:esc(t)):"";
+  openModal(`<div class="modal-h"><h3>🏢 ${esc(nome||"—")}</h3><button class="x" onclick="closeModal()">×</button></div><div class="modal-b">
+   <div class="grid stats" style="margin-bottom:12px"><div class="stat steel"><div class="n">${rows.length}</div><div class="l">Lançamentos (todos os meses)</div></div><div class="stat green"><div class="n">${cmBrl(tot)}</div><div class="l">Valor total (todos os meses)</div></div></div>
+   <div class="tblwrap"><table class="tbl" style="font-size:12.5px"><thead><tr><th>Mês</th><th>Contrato / item</th><th class="num">Valor</th><th>NF</th><th>Vencimento</th><th>OC / Fluig</th><th>Situação</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(mesLabel(r.mes||""))}</b></td><td>${esc(r.ctr)}<br><small style="color:var(--muted)">${esc(r.item||"")}${r.extra?" · extra":""}</small></td><td class="num"><b>${(+r.valor||0)?cmBrl(r.valor):"—"}</b></td><td>${esc(r.nota||"—")}</td><td>${r.venc?fmt(r.venc):"—"}</td><td>${[r.oc?"OC "+esc(r.oc):"",lk(r.fl,r.fll),r.fl2?"2º "+lk(r.fl2,r.fll2):""].filter(Boolean).join("<br>")||"—"}</td><td><span class="tag ${r.ok?"t-green":"t-amber"}" style="white-space:normal">${esc(r.ok?"Lançado":(r.st||"A lançar").replace("Faturamento enviado para pagamento (Central de Notas)","Lançado"))}</span></td><td><button class="btn btn-g btn-sm" onclick="closeModal();_cmMes='${esc(r.mes||"")}';CUR='contasmensais';render()">Ir ao mês</button></td></tr>`).join("")||'<tr><td colspan="8">Nenhum lançamento.</td></tr>'}</tbody></table></div></div>
+   <div class="modal-f"><button class="btn btn-g" onclick="closeModal()">Fechar</button><button class="btn btn-a" onclick="closeModal();_cmFornFiltro=${esc(JSON.stringify(nome||""))};CUR='contasmensais';render()">Filtrar Contas Mensais por ele</button></div>`);
+  modal.style.maxWidth="1000px";
 }
 function cmNovoExtra(idx,mes){
   const item=(window._ctlItensAtuais||[])[idx];if(!item)return;
@@ -10426,6 +10450,8 @@ function salvarLancamentoRapido(idx,mes){
   if(!item)return;
   let linkFluig=$("#lr_fluiglink").value.trim();
   if(linkFluig&&!/^https?:\/\//i.test(linkFluig))linkFluig="https://"+linkFluig;
+  let link2=($("#lr_fluiglink2")||{value:""}).value.trim();if(link2&&!/^https?:\/\//i.test(link2))link2="https://"+link2;
+  const oc=($("#lr_oc")||{value:""}).value.trim(),fluig2=($("#lr_fluig2")||{value:""}).value.trim();
   const dia=$("#lr_dia").value,valor=$("#lr_valor").value,vencimento=$("#lr_vencimento").value,fluig=$("#lr_fluig").value.trim(),obs=$("#lr_obs").value.trim(),lancadoAgora=$("#lr_lancado").checked;
   const c=DB.compras_contratos.find(x=>x.id===item.contratoId);
   const nota=$("#lr_nota").value.trim();
@@ -10439,13 +10465,13 @@ function salvarLancamentoRapido(idx,mes){
     let m=(item.refId&&c.medicoes.find(x=>x.id===item.refId))||c.medicoes.find(x=>x.mesReferencia===mes&&!x.extra);
     if(!m){m={id:uid(),mesReferencia:mes,status:"Aguardando fatura ou medição"};c.medicoes.push(m);}
     if(lancadoAgora)m.status="Faturamento enviado para pagamento (Central de Notas)";
-    m.dataLancamento=dia;m.valorLancado=valor;m.dataVencimento=vencimento;m.numeroNota=nota;m.numeroFluig=fluig;m.linkFluig=linkFluig;m.obs=obs;
+    m.dataLancamento=dia;m.valorLancado=valor;m.dataVencimento=vencimento;m.numeroNota=nota;m.numeroFluig=fluig;m.linkFluig=linkFluig;m.obs=obs;m.numeroOC=oc;m.numeroFluig2=fluig2;m.linkFluig2=link2;
   }else{
     const ce=(c.custosExtras||[]).find(x=>x.id===item.ceId);
     ce.lancamentos=ce.lancamentos||[];
     let l=(item.lIdx!=null&&ce.lancamentos[item.lIdx]&&ce.lancamentos[item.lIdx].mesReferencia===mes)?ce.lancamentos[item.lIdx]:ce.lancamentos.find(x=>x.mesReferencia===mes&&!x.extra);
     if(!l){l={mesReferencia:mes};ce.lancamentos.push(l);}
-    l.dia=dia;l.valor=valor;l.vencimento=vencimento;l.nota=nota;l.fluig=fluig;l.fluigLink=linkFluig;l.lancado=lancadoAgora;
+    l.dia=dia;l.valor=valor;l.vencimento=vencimento;l.nota=nota;l.fluig=fluig;l.fluigLink=linkFluig;l.lancado=lancadoAgora;l.oc=oc;l.fluig2=fluig2;l.fluigLink2=link2;
   }
   save("compras_contratos");closeModal();render();toast("Salvo.");
 }
