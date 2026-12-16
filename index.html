@@ -1254,7 +1254,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-16.104";
+const APP_VERSAO="v2026-12-16.105";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -10042,7 +10042,7 @@ function vContratos(){
   if(_ctFiltroSegmento)list=list.filter(c=>c.segmento===_ctFiltroSegmento);
   if(_ctFiltroStatus)list=list.filter(c=>(c.statusContrato||"Ativo")===_ctFiltroStatus);
   if(_ctFiltroForn)list=list.filter(c=>normalizaNome(c.fornecedor||"").includes(normalizaNome(_ctFiltroForn)));
-  if(_ctFiltroBusca){const q=_ctFiltroBusca.toLowerCase();list=list.filter(c=>(c.numero||"").toLowerCase().includes(q)||(c.objeto||"").toLowerCase().includes(q)||(c.fornecedor||"").toLowerCase().includes(q)||normalizaNome(cmGrupoDe(c).ap+" "+cmGrupoDe(c).casa+" "+cmGrupoDe(c).end).includes(normalizaNome(q)));}
+  if(_ctFiltroBusca){const q=normalizaNome(_ctFiltroBusca);list=list.filter(c=>{const g=cmGrupoDe(c);return normalizaNome([c.numero,c.objeto,c.fornecedor,g.ap,g.casa,g.end,c.cmImob].filter(Boolean).join(" ")).includes(q);});}
   list.sort((a,b)=>(b.dataAssinatura||"").localeCompare(a.dataAssinatura||""));
   if(!_ctlMes)_ctlMes=iso(today()).slice(0,7);
   main.innerHTML=`<div class="head"><div><h1>Contratos <span class="tag t-steel" style="font-size:13px;vertical-align:middle">${list.length}</span></h1><p>Contratos com fornecedores da obra.</p></div><div class="acts"><button class="btn btn-g" onclick="exportContratosExcel()">⭳ Exportar Excel</button><button class="btn btn-a" onclick="formContrato()">＋ Novo contrato</button></div></div>
@@ -10204,7 +10204,7 @@ const CM_PADRAO={
  "945506":{g:"aloj_ter",ap:"Cambraia",loc:["KENTON - MOD","CONISTON - MOD","VITORIA - MOD"]},"996644":{g:"aloj_ter",ap:"Algare SHI",loc:["ALGARE SHI"]},
  "938097":{g:"rest",ap:"Restaurante São Pedro da Aldeia",end:"Bairro Olhos d'Água"},"1022877":{g:"rest",ap:"Restaurante Maragogi",end:"Jardim Canadá"},
  "945476":{g:"locacoes"},"938131":{g:"locacoes"},"996074":{g:"locacoes"},"925700":{g:"locacoes"},"925637":{g:"locacoes"},"925598":{g:"locacoes"}};
-const CM_PADRAO_FORN=[["SUPERMIX",{g:"canteiro",ap:"Concretagem"}],["CASA PADRAO",{g:"locacoes",ap:"Locação de equipamentos"}]];
+const CM_PADRAO_FORN=[["SUPERMIX",{g:"canteiro",ap:"Concretagem"}],["CASA PADRAO",{g:"locacoes",ap:"Casa Padrão — locação de máquinas"}]];
 const CM_CASA_LOCAL={"Bartira Mourão":"BARTIRA MOURÃO","Indiana":"INDIANA - ENCARREGADOS","Tito Guimarães":"TITO - FEM","Cristiano Sales":"CRISTIANO SALES"};
 const CM_CASA_IMOB={"Bartira Mourão":"Imobiliária MBastos · cobrança: UP Gestão de Alojamentos","Cristiano Sales":"Imobiliária Sensale","Indiana":"Imobiliária Sensale","Tito Guimarães":"Imobiliária Sensale"};
 function cmImobCasa(casa,L){const c=(L||[]).map(i=>DB.compras_contratos.find(x=>x.id===i.contratoId)).find(c=>c&&c.cmImob);return c?c.cmImob:(CM_CASA_IMOB[casa]||"");}
