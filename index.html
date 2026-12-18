@@ -1258,7 +1258,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-18.110";
+const APP_VERSAO="v2026-12-18.111";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -3196,10 +3196,14 @@ function gerarValeCombustivel(){
   const periodoDe=mesRef+"-01";
   const ultimoDia=new Date(+ano,+mes,0).getDate();
   const periodoAte=mesRef+"-"+String(ultimoDia).padStart(2,"0");
+  const jaTem=[...document.querySelectorAll("#vc_linhas tr")].filter(tr=>tr.querySelector(".vc_check").checked&&DB.reemb.some(r=>r.tipo==="Vale Combustível"&&r.func===tr.dataset.fid&&String(r.vcPeriodoDe||r.data||"").slice(0,7)===mesRef));
+  let pularJa=false;
+  if(jaTem.length)pularJa=!confirm(`Já existe Vale Combustível de ${mesRef.split("-")[1]}/${mesRef.split("-")[0]} para: ${jaTem.map(tr=>funcNome(tr.dataset.fid)).join(", ")}.\n\nOK = gerar de novo mesmo assim (fica duplicado)\nCancelar = pular essas pessoas`);
+  const pular=new Set(pularJa?jaTem.map(tr=>tr.dataset.fid):[]);
   let n=0;window._vcGerados=[];
   document.querySelectorAll("#vc_linhas tr").forEach(tr=>{
     if(!tr.querySelector(".vc_check").checked)return;
-    const fid=tr.dataset.fid;
+    const fid=tr.dataset.fid;if(pular.has(fid))return;
     const f=DB.func.find(x=>x.id===fid);
     const dias=+tr.querySelector(".vc_dias").value||0;
     if(!dias)return;
