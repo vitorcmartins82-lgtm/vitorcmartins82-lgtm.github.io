@@ -482,6 +482,7 @@ function senhaSalvarValida(){return Date.now()<_senhaSalvarValidaAte;}
     if(!btn)return;
     const onclickAttr=(btn.getAttribute('onclick')||'').trim();
     if(!onclickAttr||onclickAttr==='closeModal()')return;
+    if(/^(closeModal\(\);|imprimir|abrirRecibosVale\()/.test(onclickAttr))return; /* só abre outra tela ou imprime — não grava */
     if(onclickAttr.startsWith("confirmarAprovacaoEngenheiro(")||onclickAttr.startsWith("salvarRegimePonto(")||onclickAttr.startsWith("salvarReemb(")||onclickAttr.startsWith("confirmarLiberarExcecao(")||onclickAttr.startsWith("pmSalvar("))return;
     e.stopImmediatePropagation();e.preventDefault();
     const executar=()=>{try{(new Function(onclickAttr))();}catch(err){console.error("Erro ao executar ação:",err);toast("Erro ao executar a ação — tenta de novo.");}};
@@ -1257,7 +1258,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-17.109";
+const APP_VERSAO="v2026-12-18.110";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -3025,7 +3026,7 @@ function vReemb(){
   const lancadores=[...new Set(DB.reemb.map(r=>r.lancadoPor).filter(Boolean))].sort();
   const filtrando=_reembCrDe||_reembCrAte||_reembFiltroFunc||_reembFiltroDe||_reembFiltroAte||_reembFiltroTipo||_reembFiltroLancadoPor||_reembFiltroStatus||_reembFiltroFreq;
   const prontos=DB.reemb.filter(prontoParaFinalizar);
-  main.innerHTML=`<div class="head"><div><h1>Fluig</h1><p>Lançamentos de reembolso, férias, demissão, PAF, quebra de obra e adiantamento — cada um com a sua explicação. Pagamento via Caixa (Vitor/Arthur) ou Fluig. Pago há ${diasFinalizarFluig()} dias ou mais, o lançamento é finalizado com a observação da confirmação.</p></div><div class="acts"><button class="btn btn-g" onclick="abrirResumoFluig()">✉ Resumo p/ e-mail</button><button class="btn btn-g" onclick="exportFluigExcel()">⭳ Excel</button><button class="btn btn-g" onclick="formRecibosPag()">🧾 Recibos de pagamento</button><button class="btn btn-g" onclick="formListaPC()">📋 Lista p/ prestação de contas</button><button class="btn btn-g" onclick="abrirImportarValeCombustivel()">📋 Importar dados (colar do Excel)</button><button class="btn btn-g" onclick="abrirGeradorValeCombustivel()">🚌 Gerar Vale Combustível do mês</button><button class="btn btn-a" onclick="formReemb()">＋ Novo lançamento</button></div></div>
+  main.innerHTML=`<div class="head"><div><h1>Fluig</h1><p>Lançamentos de reembolso, férias, demissão, PAF, quebra de obra e adiantamento — cada um com a sua explicação. Pagamento via Caixa (Vitor/Arthur) ou Fluig. Pago há ${diasFinalizarFluig()} dias ou mais, o lançamento é finalizado com a observação da confirmação.</p></div><div class="acts"><button class="btn btn-g" onclick="abrirResumoFluig()">✉ Resumo p/ e-mail</button><button class="btn btn-g" onclick="exportFluigExcel()">⭳ Excel</button><button class="btn btn-g" onclick="formRecibosPag()">🧾 Recibos de pagamento</button><button class="btn btn-g" onclick="formListaPC()">📋 Lista p/ prestação de contas</button><button class="btn btn-g" onclick="abrirCadastroVale()">🚌 Cadastro do Vale</button><button class="btn btn-g" onclick="abrirGeradorValeCombustivel()">🚌 Gerar Vale do mês</button><button class="btn btn-g" onclick="abrirRecibosVale()">🖨 Recibos do Vale</button><button class="btn btn-a" onclick="formReemb()">＋ Novo lançamento</button></div></div>
    ${reembBannerSemFluig()}
    ${prontos.length?`<div class="panel" style="border:2px solid var(--amber);margin-bottom:14px"><div style="padding:12px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b>⏳ ${prontos.length} lançamento(s) pago(s) há ${diasFinalizarFluig()} dias ou mais, esperando finalização.</b><button class="btn btn-a btn-sm" onclick="abrirFinalizarFluigLote()">✔ Finalizar com observação</button><button class="btn btn-g btn-sm" onclick="_reembFiltroStatus='__pronto';render()">Ver só esses</button></div></div>`:""}
    <div class="toolbar">
@@ -3074,6 +3075,44 @@ function formaPagamentoTxt(r){
   if(r.formaPag==="Fluig")return `Fluig${r.fluigNumero?" nº "+esc(r.fluigNumero):""}${r.fluigLink?` · <a href="${esc(r.fluigLink)}" target="_blank" style="color:var(--steel)">abrir</a>`:""}`;
   if(r.formaPag)return esc(r.formaPag);
   return `<span style="color:var(--amber-d)">não definida</span>`;
+}
+function abrirRecibosVale(mes){
+  mes=mes||iso(today()).slice(0,7);
+  const V=DB.reemb.filter(r=>r.tipo==="Vale Combustível"&&String(r.vcPeriodoDe||r.data||"").slice(0,7)===mes).sort((a,b)=>funcNome(a.func).localeCompare(funcNome(b.func),"pt-BR"));
+  const meses=[...new Set(DB.reemb.filter(r=>r.tipo==="Vale Combustível").map(r=>String(r.vcPeriodoDe||r.data||"").slice(0,7)).filter(Boolean))].sort().reverse();
+  if(!meses.includes(mes))meses.unshift(mes);
+  openModal(`<div class="modal-h"><h3>🖨 Recibos do Vale Combustível</h3><button class="x" onclick="closeModal()">×</button></div><div class="modal-b">
+   <div class="toolbar"><label class="hint">Mês</label><select onchange="abrirRecibosVale(this.value)">${meses.map(m=>`<option value="${m}" ${m===mes?"selected":""}>${mesLabel(m)}</option>`).join("")}</select><button class="btn btn-g btn-sm" onclick="document.querySelectorAll('.rv_ck').forEach(i=>i.checked=true)">Marcar todos</button><button class="btn btn-g btn-sm" onclick="document.querySelectorAll('.rv_ck').forEach(i=>i.checked=false)">Desmarcar</button></div>
+   ${V.length?`<div class="tblwrap" style="max-height:50vh;overflow:auto"><table class="tbl" style="font-size:12.5px"><thead><tr><th></th><th>Funcionário</th><th>Linha</th><th class="num">Dias</th><th class="num">Valor</th><th>Status</th><th></th></tr></thead><tbody>${V.map(r=>`<tr><td><input type="checkbox" class="rv_ck" value="${r.id}" checked style="width:auto"></td><td><b>${esc(funcNome(r.func))}</b></td><td>${esc(r.vcLinha||"—")}</td><td class="num">${esc(r.vcDias||"—")}</td><td class="num">${cmBrl(r.valor)}</td><td><span class="tag t-grey">${esc(r.status||"")}</span></td><td><button class="btn btn-g btn-sm" onclick="imprimirReciboVale('${r.id}')">🖨</button></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty"><p>Nenhum Vale Combustível gerado para ${mesLabel(mes)}.</p></div>`}
+   </div><div class="modal-f"><button class="btn btn-g" onclick="closeModal()">Fechar</button>${V.length?`<button class="btn btn-a" onclick="imprimirRecibosVale([...document.querySelectorAll('.rv_ck:checked')].map(i=>i.value))">🖨 Imprimir marcados</button>`:""}</div>`);
+  modal.style.maxWidth="860px";
+}
+function abrirCadastroVale(){
+  const L=porNome(DB.func.filter(f=>efetivoObraOp(f)));
+  const com=L.filter(f=>f.valeCombustivelLinha||+f.valeCombustivelIda||+f.valeCombustivelVolta),sem=L.filter(f=>!com.includes(f));
+  const linha=f=>`<tr data-fid="${f.id}"><td><b>${esc(f.nome)}</b><br><small style="color:var(--muted)">${esc(f.funcao||"")}</small></td><td><input class="cv_linha" value="${esc(f.valeCombustivelLinha||"")}" placeholder="ex.: 3828 / 3910" style="min-width:140px"></td><td><input type="number" step="0.01" class="cv_ida" value="${esc(f.valeCombustivelIda||"")}" style="width:90px"></td><td><input type="number" step="0.01" class="cv_volta" value="${esc(f.valeCombustivelVolta||"")}" style="width:90px"></td><td class="num cv_dia">${cmBrl((+f.valeCombustivelIda||0)+(+f.valeCombustivelVolta||0))}</td><td><button class="btn btn-g btn-sm" style="color:var(--red)" title="Tirar do vale" onclick="this.closest('tr').remove()">✕ Tirar</button></td></tr>`;
+  window._cvLinha=linha;
+  openModal(`<div class="modal-h"><h3>🚌 Cadastro do Vale Combustível</h3><button class="x" onclick="closeModal()">×</button></div><div class="modal-b">
+   <p class="hint">Quem recebe vale, a linha de ônibus e o valor da passagem de ida e volta. Edite direto na tabela, use <b>✕ Tirar</b> para remover e <b>＋ Incluir</b> para adicionar. Nada muda até clicar em <b>Salvar</b>.</p>
+   <div class="toolbar" style="margin:8px 0"><select id="cv_add"><option value="">＋ Incluir funcionário…</option>${sem.map(f=>`<option value="${f.id}">${esc(f.nome)}${f.funcao?" — "+esc(f.funcao):""}</option>`).join("")}</select><button class="btn btn-a btn-sm" onclick="cvIncluir()">＋ Incluir</button><button class="btn btn-g btn-sm" onclick="closeModal();abrirImportarValeCombustivel()">📋 Colar do Excel</button></div>
+   <div class="tblwrap" style="max-height:52vh;overflow:auto"><table class="tbl" style="font-size:12.5px"><thead><tr><th>Funcionário</th><th>Linha(s)</th><th>Ida (R$)</th><th>Volta (R$)</th><th class="num">Por dia</th><th></th></tr></thead><tbody id="cv_lista" oninput="cvRecalc(event)">${com.map(linha).join("")}</tbody></table></div>
+   <p class="hint" id="cv_n" style="margin-top:6px">${com.length} pessoa(s) no vale.</p></div>
+   <div class="modal-f"><button class="btn btn-g" onclick="closeModal()">Cancelar</button><button class="btn btn-a" onclick="cvSalvar()">Salvar</button></div>`);
+  modal.style.maxWidth="900px";
+}
+function cvRecalc(ev){const tr=ev.target.closest("tr");if(!tr)return;const v=(+tr.querySelector(".cv_ida").value||0)+(+tr.querySelector(".cv_volta").value||0);tr.querySelector(".cv_dia").textContent=cmBrl(v);}
+function cvIncluir(){const sel=$("#cv_add");const f=DB.func.find(x=>x.id===sel.value);if(!f){toast("Escolha o funcionário.");return;}
+  const tb=$("#cv_lista");tb.insertAdjacentHTML("afterbegin",window._cvLinha(f));sel.querySelector(`option[value="${f.id}"]`).remove();sel.value="";tb.querySelector("tr .cv_linha").focus();$("#cv_n").textContent=tb.querySelectorAll("tr").length+" pessoa(s) no vale.";}
+function cvSalvar(){
+  if(!confirmarSenhaSalvar())return;
+  const rows=[...document.querySelectorAll("#cv_lista tr[data-fid]")];
+  const falta=rows.filter(tr=>!tr.querySelector(".cv_linha").value.trim()||!(+tr.querySelector(".cv_ida").value)||!(+tr.querySelector(".cv_volta").value));
+  if(falta.length){toast("Preencha linha, ida e volta de: "+falta.map(tr=>funcNome(tr.dataset.fid)).join(", "));return;}
+  const ficam=new Set(rows.map(tr=>tr.dataset.fid));let mud=0;
+  rows.forEach(tr=>{const f=DB.func.find(x=>x.id===tr.dataset.fid);if(!f)return;const l=tr.querySelector(".cv_linha").value.trim(),i=+(+tr.querySelector(".cv_ida").value).toFixed(2),v=+(+tr.querySelector(".cv_volta").value).toFixed(2);
+    if(f.valeCombustivelLinha!==l||+f.valeCombustivelIda!==i||+f.valeCombustivelVolta!==v){f.valeCombustivelLinha=l;f.valeCombustivelIda=i;f.valeCombustivelVolta=v;mud++;}});
+  DB.func.filter(f=>efetivoObraOp(f)&&!ficam.has(f.id)&&(f.valeCombustivelLinha||+f.valeCombustivelIda||+f.valeCombustivelVolta)).forEach(f=>{f.valeCombustivelLinha="";f.valeCombustivelIda="";f.valeCombustivelVolta="";mud++;});
+  if(mud)save("func");closeModal();render();toast(mud?mud+" cadastro(s) do vale atualizado(s).":"Nada mudou.");
 }
 function abrirImportarValeCombustivel(){
   openModal(`<div class="modal-h"><h3>📋 Importar dados de Vale Combustível</h3><button class="x" onclick="closeModal()">×</button></div><div class="modal-b">
@@ -3127,7 +3166,7 @@ function confirmarImportacaoVale(){
 }
 function abrirGeradorValeCombustivel(){
   const configurados=porNome(DB.func.filter(f=>efetivoObraOp(f)&&f.valeCombustivelLinha&&f.valeCombustivelIda&&f.valeCombustivelVolta));
-  if(!configurados.length){toast("Nenhum funcionário tem linha/valores de Vale Combustível cadastrados ainda (Funcionários → Editar → seção Vale Combustível).");return;}
+  if(!configurados.length){toast("Ninguém cadastrado no vale ainda — abrindo o Cadastro do Vale.");abrirCadastroVale();return;}
   const hoje=new Date();
   const mesRef=hoje.toISOString().slice(0,7);
   openModal(`<div class="modal-h"><h3>🚌 Gerar Vale Combustível do mês</h3><button class="x" onclick="closeModal()">×</button></div><div class="modal-b">
@@ -3157,7 +3196,7 @@ function gerarValeCombustivel(){
   const periodoDe=mesRef+"-01";
   const ultimoDia=new Date(+ano,+mes,0).getDate();
   const periodoAte=mesRef+"-"+String(ultimoDia).padStart(2,"0");
-  let n=0;
+  let n=0;window._vcGerados=[];
   document.querySelectorAll("#vc_linhas tr").forEach(tr=>{
     if(!tr.querySelector(".vc_check").checked)return;
     const fid=tr.dataset.fid;
@@ -3166,33 +3205,23 @@ function gerarValeCombustivel(){
     if(!dias)return;
     const ida=+f.valeCombustivelIda,volta=+f.valeCombustivelVolta;
     const total=(ida+volta)*dias;
-    DB.reemb.push({id:uid(),criadoEm:iso(today()),criadoPor:nomeUsuarioLogado()||"",func:fid,data:periodoAte,tipo:"Vale Combustível",valor:total.toFixed(2),status:"Pendente",lancadoPor:nomeUsuarioLogado(),
+    const novoId=uid();window._vcGerados.push(novoId);
+    DB.reemb.push({id:novoId,criadoEm:iso(today()),criadoPor:nomeUsuarioLogado()||"",func:fid,data:periodoAte,tipo:"Vale Combustível",valor:total.toFixed(2),status:"Pendente",lancadoPor:nomeUsuarioLogado(),
       vcLinha:f.valeCombustivelLinha,vcDias:dias,vcIda:ida,vcVolta:volta,vcPeriodoDe:periodoDe,vcPeriodoAte:periodoAte,frequencia:"Mensal",detalhamento:"Vale combustível de "+mesRef.split("-")[1]+"/"+mesRef.split("-")[0]+": "+dias+" dia(s) × (ida R$ "+ida.toFixed(2)+" + volta R$ "+volta.toFixed(2)+")"+(f.valeCombustivelLinha?" — linha "+f.valeCombustivelLinha:"")+"."});
     n++;
   });
-  save("reemb");closeModal();render();toast(n+" lançamento(s) de Vale Combustível gerado(s).");
+  save("reemb");closeModal();render();
+  if(n)openModal(`<div class="modal-h"><h3>✔ ${n} lançamento(s) de Vale Combustível gerado(s)</h3><button class="x" onclick="closeModal()">×</button></div><div class="modal-b"><p>Os recibos já estão prontos — um por pessoa, no modelo Priner, para assinatura.</p><p class="hint">Se depois precisar de novo, use <b>🖨 Recibos do Vale</b> no topo da tela do Fluig.</p></div><div class="modal-f"><button class="btn btn-g" onclick="closeModal()">Depois</button><button class="btn btn-a" onclick="imprimirRecibosVale(window._vcGerados);closeModal()">🖨 Imprimir os ${n} recibos</button></div>`);
+  else toast("Nenhum lançamento gerado (confira os marcados e os dias).");
 }
-function imprimirReciboVale(id){
+function reciboValeCorpo(id){
   const r=DB.reemb.find(x=>x.id===id);
   const f=DB.func.find(x=>x.id===r.func);
-  if(!r||!f)return;
+  if(!r||!f)return "";
   const dias=r.vcDias||0,ida=+r.vcIda||0,volta=+r.vcVolta||0,linha=r.vcLinha||"";
   const idaTotal=ida*dias,voltaTotal=volta*dias,total=+r.valor||(idaTotal+voltaTotal);
   const mesNome=r.vcPeriodoDe?new Date(r.vcPeriodoDe+"T00:00:00").toLocaleDateString("pt-BR",{month:"long",year:"numeric"}):"";
-  const w=window.open("","_blank");
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Recibo — ${esc(f.nome)}</title>
-   <style>
-     body{font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#222;padding:30px;max-width:750px;margin:0 auto}
-     table{width:100%;border-collapse:collapse;margin-bottom:14px}
-     td,th{border:1px solid #999;padding:6px 10px;text-align:left;vertical-align:top}
-     .lbl{background:#f0f0f0;font-weight:700;width:220px}
-     h1{font-size:16px;margin:0 0 4px}
-     h2{font-size:12px;margin:0 0 16px;font-weight:400;color:#555}
-     .obs{font-size:11.5px;color:#333;line-height:1.5}
-     .assinatura{margin-top:50px;text-align:center}
-     .assinatura .linha{border-top:1px solid #333;width:320px;margin:0 auto 4px}
-     @media print{body{padding:0}}
-   </style></head><body>
+  return `<div class="rc-pag">
    <h1>▶ priner — PEDIDO DE PAGAMENTO</h1>
    <h2>TRANSPORTE – REEMBOLSO DE DESPESAS · Reembolso de Despesas</h2>
    <table>
@@ -3215,10 +3244,30 @@ function imprimirReciboVale(id){
    </table>
    <table><tr><td class="obs"><b>OBSERVAÇÕES</b><br>Vale Combustível mensal: valor de referência = ida + volta da linha ${esc(linha)} (endereço do funcionário) x ${dias} dias úteis de ${mesNome}. Ida: ${dias} x R$ ${ida.toFixed(2).replace(".",",")} = R$ ${idaTotal.toFixed(2).replace(".",",")}. Volta: ${dias} x R$ ${volta.toFixed(2).replace(".",",")} = R$ ${voltaTotal.toFixed(2).replace(".",",")}. Total: R$ ${total.toFixed(2).replace(".",",")}. Pagamento via reembolso de sistema (PIX pela GMAIA S.A / PRINER S.A – CNPJ 05.346.072/0001-09), até a chegada do cartão VR/vale-transporte do colaborador. Assinatura do colaborador substitui o comprovante de PIX (pagamento antecipado, referente a período futuro).</td></tr></table>
    <div class="assinatura"><div class="linha"></div>${esc(f.nome)}<br>Assinatura do Colaborador – CPF ${esc(f.cpf||"—")}<br><br><i>Priner S.A.</i></div>
-   <script>window.print();<\/script>
-   </body></html>`);
+   </div>`;
+}
+function reciboValeHead(t){return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(t)}</title><style>
+     body{font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#222;padding:30px;max-width:750px;margin:0 auto}
+     table{width:100%;border-collapse:collapse;margin-bottom:14px}
+     td,th{border:1px solid #999;padding:6px 10px;text-align:left;vertical-align:top}
+     .lbl{background:#f0f0f0;font-weight:700;width:220px}
+     h1{font-size:16px;margin:0 0 4px}
+     h2{font-size:12px;margin:0 0 16px;font-weight:400;color:#555}
+     .obs{font-size:11.5px;color:#333;line-height:1.5}
+     .assinatura{margin-top:50px;text-align:center}
+     .assinatura .linha{border-top:1px solid #333;width:320px;margin:0 auto 4px}
+     .rc-pag{page-break-after:always}.rc-pag:last-child{page-break-after:auto}
+     @media print{body{padding:0}}
+   </style></head><body>`;}
+function imprimirRecibosVale(ids){
+  ids=(ids||[]).filter(id=>DB.reemb.find(x=>x.id===id));
+  if(!ids.length){toast("Nenhum recibo para imprimir.");return;}
+  const w=window.open("","_blank");
+  if(!w){toast("O navegador bloqueou a janela de impressão. Libere pop-ups para este site.");return;}
+  w.document.write(reciboValeHead(ids.length>1?"Recibos de Vale Combustível":"Recibo")+ids.map(reciboValeCorpo).join("")+"<script>window.print();<\/script></body></html>");
   w.document.close();
 }
+function imprimirReciboVale(id){imprimirRecibosVale([id]);}
 function finalizarFluig(id){
   const r=DB.reemb.find(x=>x.id===id);if(!r)return;
   openModal(`<div class="modal-h"><h3>✔ Finalizar lançamento</h3><button class="x" onclick="closeModal()">×</button></div><div class="modal-b">
