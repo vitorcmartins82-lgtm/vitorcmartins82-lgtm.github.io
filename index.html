@@ -416,6 +416,7 @@ table.bp-tb{border-collapse:separate;border-spacing:0;font-size:12px;min-width:1
 .lr-oc{background:#f4f7fb;border:1px dashed #b5c7dc;border-radius:8px;padding:10px 12px;margin:0 0 12px}
 .nf-tl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.nf-num{display:inline-block;background:#eef3f9;color:#1d4f86;border:1px solid #c9d8ea;border-radius:6px;padding:1px 8px;font-weight:800;font-size:14px;letter-spacing:.02em;white-space:nowrap}
 .nf-lks{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.nf-lk{font-size:11.5px;background:#f1f5f9;border:1px solid #dbe3ec;border-radius:999px;padding:1px 8px;color:var(--steel);font-weight:600;text-decoration:none;white-space:nowrap}.nf-lk:hover{background:#e3ecf6}.nf-lk0{color:#495057;font-weight:600}
+.em-prev{margin-top:10px;background:#f8f9fa;border:1px solid #e3e6ea;border-radius:8px;padding:10px 12px}.em-box{font-family:inherit;font-size:13px;white-space:pre-wrap;margin:2px 0 0;color:#222}#em_assunto{font-weight:700}
 </style>
 </head>
 <body>
@@ -482,7 +483,7 @@ function senhaSalvarValida(){return Date.now()<_senhaSalvarValidaAte;}
     if(!btn)return;
     const onclickAttr=(btn.getAttribute('onclick')||'').trim();
     if(!onclickAttr||onclickAttr==='closeModal()')return;
-    if(/^(closeModal\(\);|imprimir|abrirRecibosVale\()/.test(onclickAttr))return; /* só abre outra tela ou imprime — não grava */
+    if(/^(closeModal\(\);|imprimir|abrirRecibosVale\(|cmEmail)/.test(onclickAttr))return; /* só abre outra tela ou imprime — não grava */
     if(onclickAttr.startsWith("confirmarAprovacaoEngenheiro(")||onclickAttr.startsWith("salvarRegimePonto(")||onclickAttr.startsWith("salvarReemb(")||onclickAttr.startsWith("confirmarLiberarExcecao(")||onclickAttr.startsWith("pmSalvar("))return;
     e.stopImmediatePropagation();e.preventDefault();
     const executar=()=>{try{(new Function(onclickAttr))();}catch(err){console.error("Erro ao executar ação:",err);toast("Erro ao executar a ação — tenta de novo.");}};
@@ -1258,7 +1259,7 @@ function mudarPermissaoSemId(chave,nivel){
   const p=permissoesSemId();p[chave]=nivel==="ver"?"ver":"nenhum";DB.cfg.permissoesSemId=p;save("cfg");toast("Permissão de quem está sem identificação atualizada.");
 }
 function secaoDaTela(cur){return SECOES_PERMISSAO.some(s=>s.chave===cur)?cur:null;}
-const APP_VERSAO="v2026-12-18.112";
+const APP_VERSAO="v2026-12-20.113";
 function buildNav(){const nav=$("#nav");const statusTxt=SUPA.url?(_nuvemOk===true?"🟢 Sincronizado com a nuvem"+_txtUltima()+_txtPend():_nuvemOk===false?"🟡 Sem conexão — usando dados locais"+_txtPend():"🔄 Conectando..."):(LS?"Dados salvos neste navegador.":"Prévia — baixe o arquivo p/ salvar.");const usuarioBadge=_usuarioLogadoNome?`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#1a3d38;border:1px solid #2d5c54;border-radius:8px;padding:8px 10px;margin:0 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-size:12.5px;color:#d7ecd9">👤 ${esc(_usuarioLogadoNome)}</span><span style="font-size:11px;color:#9aa3ad;text-decoration:underline">trocar</span></div>`:`<div onclick="abrirLoginUsuario()" style="cursor:pointer;background:#4a3410;border:1px solid #8a6a1f;border-radius:8px;padding:9px 10px;margin:0 14px 12px;text-align:center;font-size:12.5px;color:#f0c766;font-weight:600">👤 Clique aqui pra se identificar</div>`;
   let menuFiltrado=MENU.filter(m=>m.v!=="aprovacoes"||usuarioEhAprovador());
   {
@@ -10328,7 +10329,7 @@ function cmLinha(itens,todos,mes,ext,titulo,sub){
   const fl=itens.map(i=>[i.oc?`<small style="color:var(--muted)">OC ${esc(i.oc)}</small>`:"",i.fluig?lk(i.fluig,i.fluigLink):"",i.fluig2?`<small style="color:var(--muted)">2º</small> `+lk(i.fluig2,i.fluigLink2):""].filter(Boolean).join("<br>")).filter(Boolean).join(" · ");
   const varios=itens.length>1;
   const bts=itens.map(i=>{const idx=todos.indexOf(i);const k=cmStatus(i,ext).k;const nm=varios?" "+esc(cmNomeCurto(i.fornecedor).split(" ")[0]):"";
-    return (i.semLanc?"":`<button class="btn ${k==="ok"?'btn-g':'btn-a'} btn-sm" onclick="formLancamentoRapido(${idx},'${mes}')">${k==="ok"?"Editar":ext?"Validar":"Lançar"}${nm}</button>`)+(varios?"":(i.semLanc||i.extra?"":`<button class="btn btn-g btn-sm cm-cfg" onclick="cmNovoExtra(${idx},'${mes}')" title="Incluir mais um lançamento neste mês (ex.: nota atrasada). Não se repete nos próximos meses.">＋</button>`)+`<button class="btn btn-g btn-sm cm-cfg" onclick="abrirCadastroItem(${idx})" title="Cadastro do contrato ou da conta">⚙</button>`);}).join("");
+    return (i.semLanc?"":`<button class="btn ${k==="ok"?'btn-g':'btn-a'} btn-sm" onclick="formLancamentoRapido(${idx},'${mes}')">${k==="ok"?"Editar":ext?"Validar":"Lançar"}${nm}</button>`)+(varios?"":(i.semLanc?"":`<button class="btn btn-g btn-sm cm-cfg" onclick="cmEmailNotas(${idx},'${mes}')" title="E-mail para a Central de Notas lançar">✉</button>`)+(i.semLanc||i.extra?"":`<button class="btn btn-g btn-sm cm-cfg" onclick="cmNovoExtra(${idx},'${mes}')" title="Incluir mais um lançamento neste mês (ex.: nota atrasada). Não se repete nos próximos meses.">＋</button>`)+`<button class="btn btn-g btn-sm cm-cfg" onclick="abrirCadastroItem(${idx})" title="Cadastro do contrato ou da conta">⚙</button>`);}).join("");
   const vencCls=venc&&pior.k==="pend"&&venc<iso(today())?" style=\"color:var(--red);font-weight:700\"":"";
   const fornAll=itens[0]&&itens[0].fornecedor||"";
   return `<tr class="${pior.k==="sem"?"cm-apagado":""}"><td><div class="cm-it"><span class="cm-dot ${pior.c}"></span><div><b><a class="nf-forn" onclick="cmFornModal(${esc(JSON.stringify(fornAll))})" title="Ver todos os lançamentos deste fornecedor (todos os meses)">${titulo}</a></b><small>${sub}</small></div></div></td><td><span class="tag ${pior.c}">${esc(pior.t)}</span></td><td class="num"><b>${valor?cmBrl(valor):"—"}</b></td><td${vencCls}>${venc?fmt(venc):"—"}</td><td>${nota?esc(nota):"—"}</td><td>${fl||"—"}</td><td class="cm-acoes">${bts}</td></tr>`;
@@ -10346,7 +10347,7 @@ function cmItemTitulo0(i,c,g){
   const tit=g==="aloj_ind"?esc(ce.tipo||"Conta"):esc(base)+" — "+esc(ce.tipo||"conta");
   return {t:tit,s:forn+esc(i.contratoNum)};
 }
-const CM_COLS=`<colgroup><col><col style="width:128px"><col style="width:118px"><col style="width:98px"><col style="width:110px"><col style="width:96px"><col style="width:178px"></colgroup><thead><tr><th>Item</th><th>Status</th><th class="num">Valor</th><th>Vencimento</th><th>NF / fatura</th><th>Fluig</th><th></th></tr></thead>`;
+const CM_COLS=`<colgroup><col><col style="width:128px"><col style="width:118px"><col style="width:98px"><col style="width:110px"><col style="width:96px"><col style="width:205px"></colgroup><thead><tr><th>Item</th><th>Status</th><th class="num">Valor</th><th>Vencimento</th><th>NF / fatura</th><th>Fluig</th><th></th></tr></thead>`;
 function cmRenderSetores(lista,todos,mes){
   const hoje=iso(today()),em7=iso(new Date(today().getTime()+7*864e5));
   const meta=new Map();todos.forEach(i=>{const c=DB.compras_contratos.find(x=>x.id===i.contratoId)||{};const gc=cmGrupoDe(c);meta.set(i,{c,g:gc.g,casa:gc.casa||"Sem casa definida"});});
@@ -10485,7 +10486,7 @@ function formLancamentoRapido(idx,mes){
    <div class="fg"><label>Nº da nota ou fatura</label><input id="lr_nota" value="${esc(item.nota)}" placeholder="número da NF ou da fatura"></div>
    <div class="fg"><label>Dados complementares / observação</label><input id="lr_obs" value="${esc(item.obs)}"></div>
    ${item.extra?`<div class="sub" style="margin-top:10px">➕ <b>Lançamento extra</b> deste mês (ex.: nota que chegou atrasada). Não se repete nos próximos meses.</div>`:""}
-   </div><div class="modal-f">${item.extra?`<button class="btn btn-g" style="margin-right:auto;color:var(--red)" onclick="cmExcluirExtra(${idx},'${mes}')">Excluir este extra</button>`:`<button class="btn btn-g" style="margin-right:auto" onclick="cmNovoExtra(${idx},'${mes}')" title="Para nota atrasada ou segunda cobrança no mesmo mês">＋ Mais um lançamento neste mês</button>`}<button class="btn btn-g" onclick="closeModal()">Cancelar</button><button class="btn btn-a" onclick="salvarLancamentoRapido(${idx},'${mes}')">Salvar</button></div>`);
+   </div><div class="modal-f"><button class="btn btn-g" onclick="cmEmailNotas(${idx},'${mes}',true)" title="Montar e-mail pedindo o lançamento para a Central de Notas">✉ E-mail p/ Central de Notas</button>${item.extra?`<button class="btn btn-g" style="margin-right:auto;color:var(--red)" onclick="cmExcluirExtra(${idx},'${mes}')">Excluir este extra</button>`:`<button class="btn btn-g" style="margin-right:auto" onclick="cmNovoExtra(${idx},'${mes}')" title="Para nota atrasada ou segunda cobrança no mesmo mês">＋ Mais um lançamento neste mês</button>`}<button class="btn btn-g" onclick="closeModal()">Cancelar</button><button class="btn btn-a" onclick="salvarLancamentoRapido(${idx},'${mes}')">Salvar</button></div>`);
 }
 function cmFornModal(nome){
   const n=normalizaNome(nome||"");const rows=[];
@@ -10504,6 +10505,61 @@ function cmFornModal(nome){
    <div class="modal-f"><button class="btn btn-g" onclick="closeModal()">Fechar</button><button class="btn btn-a" onclick="closeModal();_cmFornFiltro=${esc(JSON.stringify(nome||""))};CUR='contasmensais';render()">Filtrar Contas Mensais por ele</button></div>`);
   modal.style.maxWidth="1000px";
 }
+function cmEmailNotas(idx,mes,doForm){
+  const item=(window._ctlItensAtuais||[])[idx];if(!item)return;
+  const c=DB.compras_contratos.find(x=>x.id===item.contratoId)||{};
+  const ce=item.tipo==="custoExtra"?(c.custosExtras||[]).find(x=>x.id===item.ceId)||{}:null;
+  const g=v=>doForm&&$(v)?$(v).value:null;
+  const valor=+(g("#lr_valor")??item.valor)||0,nota=(g("#lr_nota")??item.nota)||"",venc=(g("#lr_vencimento")??item.vencimento)||"";
+  const fornNome=(ce&&ce.fornecedor)||c.fornecedor||item.fornecedor||"";
+  const fcad=(DB.compras_fornecedores||[]).find(x=>normalizaNome(x.nome||"")===normalizaNome(fornNome))||{};
+  const cnpj=(ce&&ce.cnpj)||(ce&&ce.fornecedor?fcad.cnpj:(c.cnpj||fcad.cnpj))||"";
+  const gi=cmGrupoDe(c);
+  const serv=(ce?ce.servEmail:c.servEmail)||(ce?(ce.tipo+(ce.localId?" — "+((DB.locais.find(x=>x.id===ce.localId)||{}).nome||""):"")):(gi.ap||c.objeto||""));
+  const meds=(c.medicoes||[]).filter(m=>m.mesReferencia&&m.mesReferencia<=mes).map(m=>m.mesReferencia);
+  const bm=ce?"":String(new Set(meds).size||1).padStart(2,"0");
+  const [a,m]=mes.split("-").map(Number),ult=new Date(a,m,0).getDate();
+  const per=`01/${String(m).padStart(2,"0")}/${a} a ${ult}/${String(m).padStart(2,"0")}/${a}`;
+  window._cmEm={cid:c.id,ceId:ce?ce.id:null};
+  openModal(`<div class="modal-h"><h3>✉ E-mail para a Central de Notas</h3><button class="x" onclick="closeModal()">×</button></div><div class="modal-b">
+   <div class="row2"><div class="fg"><label>Para (e-mail da Central de Notas)</label><input id="em_para" value="${esc(DB.cfg.emailCentralNotas||"")}" placeholder="central.notas@..." onchange="DB.cfg.emailCentralNotas=this.value.trim();save('cfg')"></div><div class="fg"><label>Documento</label><select id="em_doc" onchange="cmEmailMontar()"><option>Nota fiscal</option><option ${/fatura/i.test(serv)||item.tipo==="custoExtra"?"selected":""}>Fatura</option></select></div></div>
+   <div class="row2"><div class="fg"><label>Empresa / filial</label><input id="em_emp" value="GMAIA – 01" oninput="cmEmailMontar()"></div><div class="fg"><label>Centro de custo</label><input id="em_cc" value="GM.MG.00083" oninput="cmEmailMontar()"></div></div>
+   <div class="row2"><div class="fg"><label>Fornecedor</label><input id="em_forn" value="${esc(fornNome)}" oninput="cmEmailMontar()"></div><div class="fg"><label>CNPJ</label><input id="em_cnpj" value="${esc(cnpj)}" oninput="cmEmailMontar()" placeholder="cadastre no fornecedor para vir sozinho"></div></div>
+   <div class="fg"><label>Serviço / locação</label><input id="em_serv" value="${esc(serv)}" oninput="cmEmailMontar()"></div>
+   <div class="row2"><div class="fg"><label>Nº da nota/fatura</label><input id="em_nota" value="${esc(nota)}" oninput="cmEmailMontar()"></div><div class="fg"><label>Valor (R$)</label><input type="number" step="0.01" id="em_valor" value="${valor||""}" oninput="cmEmailMontar()"></div></div>
+   <div class="row2"><div class="fg"><label>Vencimento</label><input type="date" id="em_venc" value="${esc(venc)}" oninput="cmEmailMontar()"></div><div class="fg"><label>Via</label><input id="em_via" value="${ce?"Contrato (conta mensal)":"Medição de contrato"}" oninput="cmEmailMontar()"></div></div>
+   <div class="fg"><label>Descrição</label><input id="em_desc" value="${ce?"Referente a "+esc(mesLabel(mes)):"BM "+bm+" – período de "+per}" oninput="cmEmailMontar()"></div>
+   <div class="em-prev"><div class="hint">Assunto</div><div id="em_assunto" class="em-box"></div><div class="hint" style="margin-top:8px">Mensagem</div><pre id="em_corpo" class="em-box"></pre></div>
+   </div><div class="modal-f"><button class="btn btn-g" onclick="cmEmailCopiar('assunto')">📋 Copiar assunto</button><button class="btn btn-g" onclick="cmEmailCopiar('corpo')">📋 Copiar mensagem</button><a id="em_mailto" class="btn btn-a" href="#" target="_blank" onclick="cmEmailLembrar()">✉ Abrir no e-mail</a></div>`);
+  modal.style.maxWidth="760px";cmEmailMontar();
+}
+function cmEmailMontar(){
+  const v=id=>($("#"+id)||{value:""}).value.trim();
+  const valor=+v("em_valor")||0,vs=valor.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const doc=v("em_doc"),docAbrev=doc==="Fatura"?"Fatura":"NF";
+  const assunto=`${v("em_emp")} – ${v("em_forn")} – ${docAbrev} ${v("em_nota")||"___"} – ${vs} – ${v("em_cc")}`;
+  const h=new Date().getHours(),saud=h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
+  const corpo=`${saud}, equipe da Central!
+Favor realizar o lançamento da ${doc==="Fatura"?"fatura":"nota fiscal"} conforme os dados abaixo:
+
+${v("em_emp")}
+Fornecedor: ${v("em_forn")}${v("em_cnpj")?" – CNPJ "+v("em_cnpj"):""}
+Serviço: ${v("em_serv")}
+${doc}: ${v("em_nota")||"___"}
+Valor: R$ ${vs}
+Vencimento: ${v("em_venc")?fmt(v("em_venc")):"___"}
+Centro de Custo: ${v("em_cc")}
+Via: ${v("em_via")}
+Descrição: ${v("em_desc")}
+
+Obrigado!
+Att.
+${nomeUsuarioLogado()||""}`.trim();
+  $("#em_assunto").textContent=assunto;$("#em_corpo").textContent=corpo;
+  const a=$("#em_mailto");if(a)a.href="mailto:"+encodeURIComponent(v("em_para"))+"?subject="+encodeURIComponent(assunto)+"&body="+encodeURIComponent(corpo);
+}
+function cmEmailLembrar(){const e=window._cmEm||{};const c=DB.compras_contratos.find(x=>x.id===e.cid);if(!c)return;const v=($("#em_serv")||{value:""}).value.trim();const alvo=e.ceId?(c.custosExtras||[]).find(x=>x.id===e.ceId):c;if(alvo&&v&&alvo.servEmail!==v){alvo.servEmail=v;save("compras_contratos");}}
+function cmEmailCopiar(q){cmEmailLembrar();const t=$(q==="assunto"?"#em_assunto":"#em_corpo").textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast((q==="assunto"?"Assunto":"Mensagem")+" copiado."),()=>{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();toast("Copiado.");});}
 function cmNovoExtra(idx,mes){
   const item=(window._ctlItensAtuais||[])[idx];if(!item)return;
   const c=DB.compras_contratos.find(x=>x.id===item.contratoId);if(!c)return;
